@@ -1,13 +1,10 @@
 import { supabase } from './services/supabase';
+import { getServicosAtivos } from './services/servicosCache';
 import { Appointment, Service } from './types/database';
 import { renderAppointmentCard } from './componentes/appointmentCard';
 import * as horariosFuncionamento from './utils/timeUtils';
+import { timeToMinutes } from './utils/timeUtils';
 import * as nav from './modules/navigation';
-
-// ==========================================
-// CONFIGURAÇÕES INICIAIS E ESTADO
-// ==========================================
-let dataSelecionada = new Date().toLocaleDateString('sv-SE');
 
 // ==========================================
 // GERENCIAMENTO DA AGENDA (VISUALIZAÇÃO)
@@ -141,13 +138,15 @@ async function handleAbrirModal(idEdicao: string | null = null) {
         if (!inputData.value) inputData.value = hojeISO;
     }
 
-    // Carregar serviços se necessário
+    // Carregar serviços usando cache (evita queries repetidas)
     if (select && select.options.length === 0) {
-        const { data: servicos } = await supabase.from('servicos').select('*').eq('ativo', true);
-        if (servicos) {
+        try {
+            const servicos = await getServicosAtivos();
             select.innerHTML = servicos.map((s: Service) =>
                 `<option value="${s.id}">${s.nome} (${s.duracao_minutos}min)</option>`
             ).join('');
+        } catch (error) {
+            console.error('Erro ao carregar serviços:', error);
         }
     }
 
@@ -205,12 +204,6 @@ async function handleAbrirModal(idEdicao: string | null = null) {
         modal.classList.remove('hidden');
         modal.style.display = 'flex';
     }
-}
-
-// Função auxiliar local para converter HH:MM em minutos
-function timeToMinutes(time: string): number {
-    const [h, m] = time.split(':').map(Number);
-    return h * 60 + m;
 }
 
 async function carregarHorariosDisponiveis(idAgendamentoEditando: string | null = null) {
@@ -365,27 +358,24 @@ async function deletarAgendamento(id: string) {
 }
 
 // ==========================================
-// FUNÇÕES DE ADMINISTRAÇÃO E SEGURANÇA (BOTÕES NOVOS)
+// FUNÇÕES DE ADMINISTRAÇÃO E SEGURANÇA
 // ==========================================
 
-document.getElementById('btn-clear-history')?.addEventListener('click', async () => {
+async function limparHistorico() {
     if (confirm("Deseja apagar o histórico de dias anteriores?")) {
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
         const { error } = await supabase.from('agendamentos').delete().lt('data_hora_inicio', hoje.toISOString());
         if (error) alert(error.message); else window.location.reload();
     }
-});
+}
 
-document.getElementById('btn-save-password-admin')?.addEventListener('click', async () => {
+async function salvarNovaSenha() {
     const novaSenha = (document.getElementById('new-password-admin') as HTMLInputElement).value;
     if (novaSenha.length < 6) return alert("Mínimo 6 dígitos");
     const { error } = await supabase.auth.updateUser({ password: novaSenha });
     if (error) alert(error.message); else { alert("Senha alterada!"); document.getElementById('modal-config-admin')?.classList.add('hidden'); }
-});
-
-// Listeners removidos deste arquivo pois foram movidos para navigation.ts/inicializarModulos
-// com suporte à nova estrutura de horários diferenciados e feriados.
+}
 
 // ==========================================
 // UTILITÁRIOS E AUXILIARES
@@ -501,6 +491,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('form-agendamento')?.addEventListener('submit', salvarAgendamento);
     document.getElementById('btn-logout')?.addEventListener('click', logout);
     document.getElementById('btn-logout-sidebar')?.addEventListener('click', logout);
+    document.getElementById('btn-clear-history')?.addEventListener('click', limparHistorico);
+    document.getElementById('btn-save-password-admin')?.addEventListener('click', salvarNovaSenha);
 
     // 4. Inicializa módulos de navegação
     nav.inicializarModulos();

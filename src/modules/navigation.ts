@@ -1,4 +1,5 @@
 import { supabase } from '../services/supabase';
+import { getServicosAtivos, getTodosServicos, invalidarCacheServicos } from '../services/servicosCache';
 import {
     preencherFormularioHorarios,
     salvarHorariosFuncionamento,
@@ -106,24 +107,17 @@ async function carregarClientesFixos() {
     `).join('');
 }
 
-// Função auxiliar para popular o select de serviços
+// Função auxiliar para popular o select de serviços (usa cache)
 async function popularSelectServicos(selectId: string, valorSelecionado: string | null = null) {
     const select = document.getElementById(selectId) as HTMLSelectElement;
     if (!select) return;
 
     try {
-        const { data: servicos } = await supabase
-            .from('servicos')
-            .select('id, nome, duracao_minutos')
-            .eq('ativo', true)
-            .order('nome');
-
-        if (servicos) {
-            select.innerHTML = '<option value="">Selecione um serviço...</option>' +
-                servicos.map(s =>
-                    `<option value="${s.id}" ${s.id === valorSelecionado ? 'selected' : ''}>${s.nome} (${s.duracao_minutos}min)</option>`
-                ).join('');
-        }
+        const servicos = await getServicosAtivos();
+        select.innerHTML = '<option value="">Selecione um serviço...</option>' +
+            servicos.map(s =>
+                `<option value="${s.id}" ${s.id === valorSelecionado ? 'selected' : ''}>${s.nome} (${s.duracao_minutos}min)</option>`
+            ).join('');
     } catch (e) {
         console.error('Erro ao popular servicos:', e);
         select.innerHTML = '<option value="">Erro ao carregar</option>';
@@ -399,49 +393,52 @@ async function carregarServicos() {
     const container = document.getElementById('lista-servicos');
     if (!container) return;
 
-    container.innerHTML = '<p class="text-center text-slate-500 py-10">Carregando...</p>';
-
-    const { data, error } = await supabase
-        .from('servicos')
-        .select('*')
-        .order('nome', { ascending: true });
-
-    if (error) {
-        console.error('Erro ao carregar serviços:', error);
-        container.innerHTML = '<p class="text-center text-red-500 py-10">Erro ao carregar</p>';
-        return;
-    }
-
-    if (!data || data.length === 0) {
-        container.innerHTML = '<p class="text-center text-slate-500 py-10">Nenhum serviço cadastrado</p>';
-        return;
-    }
-
-    container.innerHTML = data.map(servico => `
-        <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl flex items-center justify-between">
-            <div class="flex-1">
-                <div class="flex items-center gap-3">
-                    <h3 class="font-bold text-white text-lg">${servico.nome}</h3>
-                </div>
-                <p class="text-xs text-slate-500 mt-1">${servico.duracao_minutos} minutos</p>
-                ${servico.descricao ? `<p class="text-xs text-slate-600 mt-1">${servico.descricao}</p>` : ''}
-            </div>
-            <div class="flex gap-2">
-                <button onclick="deletarServico('${servico.id}')" 
-                    class="p-2 bg-red-500/10 text-red-400 rounded-xl hover:bg-red-500/20 transition-all"
-                    title="Excluir Serviço">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
-                </button>
-                <button onclick="editarServico('${servico.id}')" class="p-2 bg-blue-500/10 text-blue-400 rounded-xl hover:bg-blue-500/20">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                    </svg>
-                </button>
-            </div>
+    container.innerHTML = `
+        <div class="flex flex-col items-center justify-center py-10 opacity-50">
+            <div class="w-6 h-6 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+            <p class="text-sm text-slate-400">Carregando serviços...</p>
         </div>
-    `).join('');
+    `;
+
+    try {
+        // Admin vê TODOS os serviços (ativos e inativos)
+        const data = await getTodosServicos();
+
+        if (data.length === 0) {
+            container.innerHTML = '<p class="text-center text-slate-500 py-10">Nenhum serviço cadastrado</p>';
+            return;
+        }
+
+        container.innerHTML = data.map(servico => `
+            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl flex items-center justify-between ${!servico.ativo ? 'opacity-50' : ''}">
+                <div class="flex-1">
+                    <div class="flex items-center gap-3">
+                        <h3 class="font-bold text-white text-lg">${servico.nome}</h3>
+                        ${!servico.ativo ? '<span class="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded">Inativo</span>' : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">${servico.duracao_minutos} minutos</p>
+                    ${servico.descricao ? `<p class="text-xs text-slate-600 mt-1">${servico.descricao}</p>` : ''}
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="deletarServico('${servico.id}')" 
+                        class="p-2 bg-red-500/10 text-red-400 rounded-xl hover:bg-red-500/20 transition-all"
+                        title="Excluir Serviço">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                    <button onclick="editarServico('${servico.id}')" class="p-2 bg-blue-500/10 text-blue-400 rounded-xl hover:bg-blue-500/20">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Erro ao carregar serviços:', error);
+        container.innerHTML = '<p class="text-center text-red-500 py-10">Erro ao carregar serviços</p>';
+    }
 }
 
 export function abrirModalServico(manterDados: boolean = false) {
@@ -500,6 +497,9 @@ async function salvarServico(e: Event) {
             alert('✅ Novo serviço criado com sucesso!\n\nO serviço já está disponível para agendamentos.');
         }
 
+        // Invalida o cache para forçar recarga dos dados atualizados
+        invalidarCacheServicos();
+        
         fecharModalServico();
         carregarServicos();
     } catch (err: any) {
@@ -534,6 +534,9 @@ export async function deletarServico(id: string) {
         return;
     }
 
+    // Invalida o cache após deletar
+    invalidarCacheServicos();
+    
     alert('✅ Serviço removido do sistema!');
     carregarServicos();
 }

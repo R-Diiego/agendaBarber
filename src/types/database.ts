@@ -2,6 +2,7 @@ export interface Service {
     id: string; // Adicionado: essencial para o value do select
     nome: string;
     duracao_minutos: number;
+    descricao?: string; // Descrição opcional do serviço
     ativo?: boolean; // Adicionado: útil para filtros de serviços visíveis
 }
 

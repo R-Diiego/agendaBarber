@@ -1,6 +1,8 @@
 import { supabase } from './services/supabase';
+import { getServicosAtivos } from './services/servicosCache';
 import { Service } from './types/database';
 import * as horariosFuncionamento from './utils/timeUtils';
+import { timeToMinutes } from './utils/timeUtils';
 
 // ==========================================
 // ESTADO DA APLICAÇÃO
@@ -37,32 +39,41 @@ async function carregarServicos() {
     const container = document.getElementById('servicos-container');
     if (!container) return;
 
-    const { data: servicos, error } = await supabase
-        .from('servicos')
-        .select('*')
-        .eq('ativo', true)
-        .order('nome');
+    // Mostra loading
+    container.innerHTML = `
+        <div class="flex flex-col items-center justify-center py-10 opacity-50">
+            <div class="w-6 h-6 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+            <p class="text-sm text-slate-400">Carregando serviços...</p>
+        </div>
+    `;
 
-    if (error) {
-        container.innerHTML = `<p class="text-red-500">Erro ao carregar serviços.</p>`;
-        return;
+    try {
+        const servicos = await getServicosAtivos();
+
+        if (servicos.length === 0) {
+            container.innerHTML = `<p class="text-slate-500 text-center py-10">Nenhum serviço disponível.</p>`;
+            return;
+        }
+
+        container.innerHTML = servicos.map(servico => `
+            <button onclick="selecionarServico('${servico.id}', '${servico.nome}', ${servico.duracao_minutos})" 
+                class="w-full bg-zinc-900/50 border border-white/10 p-3 md:p-5 rounded-2xl flex items-center justify-between hover:border-yellow-500/50 hover:bg-zinc-800/50 transition-all group group-active:scale-[0.98]">
+                <div class="text-left">
+                    <h3 class="font-bold text-white group-hover:text-yellow-500 transition-colors">${servico.nome}</h3>
+                    <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        ${servico.duracao_minutos} minutos
+                    </p>
+                </div>
+                <div class="bg-yellow-500/10 p-2 rounded-xl group-hover:bg-yellow-500 group-hover:text-black transition-all text-yellow-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </div>
+            </button>
+        `).join('');
+    } catch (error) {
+        console.error('Erro ao carregar serviços:', error);
+        container.innerHTML = `<p class="text-red-500 text-center py-10">Erro ao carregar serviços. Tente novamente.</p>`;
     }
-
-    container.innerHTML = servicos.map(servico => `
-        <button onclick="selecionarServico('${servico.id}', '${servico.nome}', ${servico.duracao_minutos})" 
-            class="w-full bg-zinc-900/50 border border-white/10 p-3 md:p-5 rounded-2xl flex items-center justify-between hover:border-yellow-500/50 hover:bg-zinc-800/50 transition-all group group-active:scale-[0.98]">
-            <div class="text-left">
-                <h3 class="font-bold text-white group-hover:text-yellow-500 transition-colors">${servico.nome}</h3>
-                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    ${servico.duracao_minutos} minutos
-                </p>
-            </div>
-            <div class="bg-yellow-500/10 p-2 rounded-xl group-hover:bg-yellow-500 group-hover:text-black transition-all text-yellow-500">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-            </div>
-        </button>
-    `).join('');
 }
 
 function selecionarServico(id: string, nome: string, duracao: number) {
@@ -113,11 +124,6 @@ async function carregarHorariosDisponiveis() {
         container.innerHTML = `<div class="col-span-3 text-center py-10 text-slate-500 text-sm">${msg}</div>`;
         return;
     }
-
-    const timeToMinutes = (time: string) => {
-        const [h, m] = time.split(':').map(Number);
-        return h * 60 + m;
-    };
 
     const horariosFiltrados = todosHorarios.filter(horario => {
         const inicioMinutos = timeToMinutes(horario);

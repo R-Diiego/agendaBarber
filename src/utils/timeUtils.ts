@@ -200,6 +200,14 @@ export async function gerarHorariosDisponiveis(dataISO?: string): Promise<string
 }
 
 /**
+ * Converte horário HH:MM para minutos desde meia-noite
+ */
+export function timeToMinutes(time: string): number {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+}
+
+/**
  * Legado/Compatibilidade: Verifica se um horário está disponível
  */
 export async function horarioDisponivelParaAgendamento(horario: string, dataISO?: string): Promise<boolean> {
