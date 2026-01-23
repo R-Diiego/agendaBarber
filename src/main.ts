@@ -10,6 +10,11 @@ import * as nav from './modules/navigation';
 // GERENCIAMENTO DA AGENDA (VISUALIZAÇÃO)
 // ==========================================
 
+// ==========================================
+// ESTADO DE EXPANSÃO DOS GRUPOS DA AGENDA
+// ==========================================
+const gruposExpandidos = new Set<string>();
+
 function configurarRealtime() {
     supabase
         .channel('agendamentos_admin')
@@ -76,13 +81,23 @@ async function carregarAgenda() {
     const agendamentosPorData = agruparPorData(agendamentos);
     let html = '';
 
+    // Se é a primeira carga (nenhum grupo no Set), expande o primeiro
+    const primeiraCarrega = gruposExpandidos.size === 0;
+
     Object.entries(agendamentosPorData).forEach(([dataISO, agendamentos], index) => {
         const dataObjeto = new Date(`${dataISO}T12:00:00`);
         const dataFormatada = formatarDataCompleta(dataObjeto);
         const diaSemana = obterDiaSemana(dataObjeto);
         const totalAgendamentos = agendamentos.length;
         const isHoje = dataISO === hojeISO;
-        const isPrimeiro = index === 0;
+        
+        // Na primeira carga, expande o primeiro. Nas recargas, mantém estado salvo
+        const isExpandido = primeiraCarrega ? index === 0 : gruposExpandidos.has(dataISO);
+        
+        // Salva estado inicial
+        if (primeiraCarrega && index === 0) {
+            gruposExpandidos.add(dataISO);
+        }
 
         html += `
             <div class="mb-4 animate-in slide-in-from-bottom-2 duration-300" style="animation-delay: ${index * 50}ms">
@@ -103,11 +118,11 @@ async function carregarAgenda() {
                             <p class="text-xs text-slate-500 mt-0.5">${totalAgendamentos} agendamento${totalAgendamentos > 1 ? 's' : ''}</p>
                         </div>
                     </div>
-                    <svg id="icone-${dataISO}" class="w-5 h-5 text-slate-400 transition-transform ${isPrimeiro ? '' : 'rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg id="icone-${dataISO}" class="w-5 h-5 text-slate-400 transition-transform ${isExpandido ? '' : 'rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                     </svg>
                 </button>
-                <div id="grupo-${dataISO}" class="mt-3 space-y-3 ${isPrimeiro ? '' : 'hidden'}">
+                <div id="grupo-${dataISO}" class="mt-3 space-y-3 ${isExpandido ? '' : 'hidden'}">
                     ${agendamentos.map((item: any) => renderAppointmentCard(item as Appointment)).join('')}
                 </div>
             </div>
@@ -404,9 +419,20 @@ function obterDiaSemana(data: Date): string {
 function toggleGrupoData(grupoId: string) {
     const grupo = document.getElementById(grupoId);
     const icone = document.getElementById('icone-' + grupoId.replace('grupo-', ''));
+    const dataISO = grupoId.replace('grupo-', '');
+    
     if (grupo && icone) {
+        const estaExpandido = !grupo.classList.contains('hidden');
+        
         grupo.classList.toggle('hidden');
         icone.classList.toggle('rotate-180');
+        
+        // Salva o novo estado
+        if (estaExpandido) {
+            gruposExpandidos.delete(dataISO);
+        } else {
+            gruposExpandidos.add(dataISO);
+        }
     }
 }
 
