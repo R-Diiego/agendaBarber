@@ -14,6 +14,7 @@ import * as nav from './modules/navigation';
 // ESTADO DE EXPANSÃO DOS GRUPOS DA AGENDA
 // ==========================================
 const gruposExpandidos = new Set<string>();
+let jaCarregouAgenda = false; // Flag para nunca mais abrir sozinho após primeira carga
 
 function configurarRealtime() {
     supabase
@@ -81,8 +82,9 @@ async function carregarAgenda() {
     const agendamentosPorData = agruparPorData(agendamentos);
     let html = '';
 
-    // Se é a primeira carga (nenhum grupo no Set), expande o primeiro
-    const primeiraCarrega = gruposExpandidos.size === 0;
+    // Só expande o primeiro na PRIMEIRA carga da página
+    const primeiraCarrega = !jaCarregouAgenda;
+    jaCarregouAgenda = true;
 
     Object.entries(agendamentosPorData).forEach(([dataISO, agendamentos], index) => {
         const dataObjeto = new Date(`${dataISO}T12:00:00`);
@@ -91,10 +93,10 @@ async function carregarAgenda() {
         const totalAgendamentos = agendamentos.length;
         const isHoje = dataISO === hojeISO;
         
-        // Na primeira carga, expande o primeiro. Nas recargas, mantém estado salvo
+        // Na primeira carga, expande o primeiro. Depois, só expande se estiver no Set
         const isExpandido = primeiraCarrega ? index === 0 : gruposExpandidos.has(dataISO);
         
-        // Salva estado inicial
+        // Salva estado inicial apenas na primeira carga
         if (primeiraCarrega && index === 0) {
             gruposExpandidos.add(dataISO);
         }

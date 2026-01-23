@@ -1,3 +1,140 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==========================================
+   MOBILE-FIRST OPTIMIZATIONS
+   80% dos acessos são mobile
+   ========================================== */
+
+@layer base {
+    * {
+        /* Remove highlight azul ao tocar (iOS/Android) */
+        -webkit-tap-highlight-color: transparent;
+        /* Melhora performance de touch */
+        touch-action: manipulation;
+    }
+    
+    html {
+        /* Previne zoom acidental em inputs no iOS */
+        -webkit-text-size-adjust: 100%;
+        /* Scroll suave */
+        scroll-behavior: smooth;
+        /* Força aceleração de hardware */
+        -webkit-transform: translateZ(0);
+    }
+    
+    body {
+        /* Safe areas para iPhone X+ e Android */
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        /* Previne overscroll bounce no iOS */
+        overscroll-behavior-y: contain;
+        /* Otimiza renderização de texto */
+        text-rendering: optimizeSpeed;
+    }
+    
+    /* Inputs com tamanho mínimo 16px previnem zoom no iOS */
+    input, select, textarea {
+        font-size: 16px !important;
+    }
+    
+    /* Desativa animações se usuário preferir */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* Botões otimizados para touch - mínimo 44px (Apple HIG) */
+    .btn-touch {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    /* Scrollbar invisível mas funcional */
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch; /* Momentum scroll no iOS */
+    }
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    
+    /* Glass effect otimizado */
+    .glass {
+        background: rgba(30, 30, 30, 0.85);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+    
+    /* Botão gold otimizado */
+    .btn-gold {
+        background: linear-gradient(135deg, #EAB308 0%, #B45309 100%);
+        color: black;
+        font-weight: 800;
+        transition: transform 0.1s ease-out, opacity 0.1s ease-out;
+    }
+    .btn-gold:active {
+        transform: scale(0.97);
+        opacity: 0.9;
+    }
+}
+
+@layer utilities {
+    /* Animação de entrada otimizada (GPU accelerated) */
+    .animate-in {
+        animation: animate-in 0.2s ease-out;
+        will-change: opacity, transform;
+    }
+    
+    @keyframes animate-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Spinner otimizado */
+    .animate-spin {
+        animation: spin 0.6s linear infinite;
+        will-change: transform;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    /* Pulse suave para loading */
+    .animate-pulse {
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    /* GPU acceleration helper */
+    .gpu {
+        transform: translateZ(0);
+        backface-visibility: hidden;
+    }
+    
+    /* Min height dinâmico para mobile */
+    .min-h-dynamic {
+        min-height: 100vh;
+        min-height: 100dvh;
+        min-height: -webkit-fill-available;
+    }
+}
