@@ -1,5 +1,10 @@
 import { supabase } from '../services/supabase';
-import { preencherFormularioHorarios, salvarHorariosFuncionamento, adicionarDataFechada, carregarHorariosFuncionamento } from '../utils/horariosFuncionamento';
+import {
+    preencherFormularioHorarios,
+    salvarHorariosFuncionamento,
+    adicionarDataFechada,
+    carregarHorariosFuncionamento
+} from '../utils/timeUtils';
 
 // ==========================================
 // NAVEGAÇÃO ENTRE SEÇÕES
@@ -149,7 +154,7 @@ async function salvarClienteFixo(e: Event) {
 
     const id = (document.getElementById('fixo-id') as HTMLInputElement).value;
     const nome = (document.getElementById('fixo-nome') as HTMLInputElement).value;
-    const servicoId = (document.getElementById('fixo-servico') as HTMLSelectElement).value; // Alterado de whatsapp
+    const servicoId = (document.getElementById('fixo-servico') as HTMLSelectElement).value;
     const diaSemana = parseInt((document.getElementById('fixo-dia') as HTMLSelectElement).value);
     const horario = (document.getElementById('fixo-hora') as HTMLInputElement).value;
 
@@ -173,8 +178,8 @@ async function salvarClienteFixo(e: Event) {
 
     const dados = {
         nome,
-        servico_id: servicoId, // Alterado
-        whatsapp: '', // Campo mantido vazio para compatibilidade se existir no banco
+        servico_id: servicoId,
+        whatsapp: '',
         eh_fixo: true,
         dia_semana_reservado: diaSemana,
         horario_fixo_reservado: horario
@@ -355,7 +360,6 @@ export async function editarClienteFixo(id: string) {
 
     (document.getElementById('fixo-id') as HTMLInputElement).value = data.id;
     (document.getElementById('fixo-nome') as HTMLInputElement).value = data.nome;
-    // (document.getElementById('fixo-whatsapp') as HTMLInputElement).value = data.whatsapp; // Removido
 
     // O select será populado e selecionado pelo abrirModalFixo(true) combinado com a lógica de popular
     const select = document.getElementById('fixo-servico') as HTMLSelectElement;
@@ -390,75 +394,6 @@ export async function deletarClienteFixo(id: string) {
 // ==========================================
 // SERVIÇOS
 // ==========================================
-
-// Função de teste para verificar permissões do Supabase
-async function testarPermissoesServicos() {
-    console.log('=== TESTE DE PERMISSÕES SUPABASE ===');
-
-    try {
-        // Teste 1: SELECT
-        console.log('1. Testando SELECT...');
-        const { data: selectData, error: selectError } = await supabase
-            .from('servicos')
-            .select('*')
-            .limit(1);
-
-        if (selectError) {
-            console.error('❌ SELECT falhou:', selectError);
-        } else {
-            console.log('✅ SELECT funcionando:', selectData);
-        }
-
-        // Teste 2: INSERT
-        console.log('2. Testando INSERT...');
-        const { data: insertData, error: insertError } = await supabase
-            .from('servicos')
-            .insert([{
-                nome: 'TESTE_TEMPORARIO',
-                duracao_minutos: 1,
-                descricao: 'Teste de permissões - pode deletar',
-                ativo: false
-            }])
-            .select();
-
-        if (insertError) {
-            console.error('❌ INSERT falhou:', insertError);
-            console.error('Detalhes:', insertError.message);
-            console.error('Código:', insertError.code);
-        } else {
-            console.log('✅ INSERT funcionando:', insertData);
-
-            // Teste 3: UPDATE (se INSERT funcionou)
-            if (insertData && insertData[0]) {
-                const testId = insertData[0].id;
-                console.log('3. Testando UPDATE...');
-
-                const { error: updateError } = await supabase
-                    .from('servicos')
-                    .update({ duracao_minutos: 2 })
-                    .eq('id', testId);
-
-                if (updateError) {
-                    console.error('❌ UPDATE falhou:', updateError);
-                } else {
-                    console.log('✅ UPDATE funcionando');
-                }
-
-                // Limpar teste
-                console.log('4. Limpando teste...');
-                await supabase.from('servicos').delete().eq('id', testId);
-                console.log('✅ Teste limpo');
-            }
-        }
-    } catch (err) {
-        console.error('❌ Erro geral no teste:', err);
-    }
-
-    console.log('=== FIM DO TESTE ===');
-}
-
-// Expor função de teste globalmente
-(window as any).testarPermissoesServicos = testarPermissoesServicos;
 
 async function carregarServicos() {
     const container = document.getElementById('lista-servicos');
@@ -617,33 +552,40 @@ async function carregarHorariosConfig() {
 
 export function inicializarModulos() {
     // Vincular eventos dos formulários
-    document.getElementById('form-fixo')?.addEventListener('submit', salvarClienteFixo);
-    document.getElementById('form-servico')?.addEventListener('submit', salvarServico);
+    const formFixo = document.getElementById('form-fixo');
+    if (formFixo) formFixo.addEventListener('submit', salvarClienteFixo);
+
+    const formServico = document.getElementById('form-servico');
+    if (formServico) formServico.addEventListener('submit', salvarServico);
 
     // Eventos de Horários de Funcionamento
-    document.getElementById('btn-salvar-horarios')?.addEventListener('click', async () => {
-        const current = await carregarHorariosFuncionamento();
-        const config = {
-            semana: {
-                abertura: (document.getElementById('seg-sex-abertura') as HTMLInputElement).value,
-                fechamento: (document.getElementById('seg-sex-fechamento') as HTMLInputElement).value
-            },
-            sabado: {
-                abertura: (document.getElementById('sab-abertura') as HTMLInputElement).value,
-                fechamento: (document.getElementById('sab-fechamento') as HTMLInputElement).value
-            },
-            almocoAtivo: (document.getElementById('almoco-ativo') as HTMLInputElement).checked,
-            almocoInicio: (document.getElementById('almoco-inicio') as HTMLInputElement).value,
-            almocoFim: (document.getElementById('almoco-fim') as HTMLInputElement).value,
-            datasFechadas: current.datasFechadas
-        };
-        try {
-            await salvarHorariosFuncionamento(config);
-            alert('✅ Horários de funcionamento salvos e sincronizados com sucesso!');
-        } catch (error: any) {
-            alert('❌ Erro ao salvar horários: ' + error.message);
-        }
-    });
+    const btnSalvarHorarios = document.getElementById('btn-salvar-horarios');
+    if (btnSalvarHorarios) {
+        btnSalvarHorarios.addEventListener('click', async () => {
+            try {
+                const current = await carregarHorariosFuncionamento();
+                const config = {
+                    semana: {
+                        abertura: (document.getElementById('seg-sex-abertura') as HTMLInputElement).value,
+                        fechamento: (document.getElementById('seg-sex-fechamento') as HTMLInputElement).value
+                    },
+                    sabado: {
+                        abertura: (document.getElementById('sab-abertura') as HTMLInputElement).value,
+                        fechamento: (document.getElementById('sab-fechamento') as HTMLInputElement).value
+                    },
+                    almocoAtivo: (document.getElementById('almoco-ativo') as HTMLInputElement).checked,
+                    almocoInicio: (document.getElementById('almoco-inicio') as HTMLInputElement).value,
+                    almocoFim: (document.getElementById('almoco-fim') as HTMLInputElement).value,
+                    datasFechadas: current.datasFechadas
+                };
+
+                await salvarHorariosFuncionamento(config);
+                alert('✅ Horários de funcionamento salvos e sincronizados com sucesso!');
+            } catch (error: any) {
+                alert('❌ Erro ao salvar horários: ' + error.message);
+            }
+        });
+    }
 
     document.getElementById('almoco-ativo')?.addEventListener('change', (e) => {
         const ativo = (e.target as HTMLInputElement).checked;

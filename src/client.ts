@@ -1,6 +1,6 @@
 import { supabase } from './services/supabase';
 import { Service } from './types/database';
-import * as horariosFuncionamento from './utils/horariosFuncionamento';
+import * as horariosFuncionamento from './utils/timeUtils';
 
 // ==========================================
 // ESTADO DA APLICAÇÃO

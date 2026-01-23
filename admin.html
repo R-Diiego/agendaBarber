@@ -62,7 +62,7 @@
 
 <body class="bg-[#0f0f0f] text-slate-200 min-h-screen pb-10 opacity-0 transition-opacity duration-300">
     <script type="module">
-        import { supabase } from './src/services/supabase.ts';
+        import { supabase } from '/src/services/supabase';
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
             window.location.href = '/login.html';

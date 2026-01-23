@@ -1,7 +1,7 @@
 import { supabase } from './services/supabase';
 import { Appointment, Service } from './types/database';
 import { renderAppointmentCard } from './componentes/appointmentCard';
-import * as horariosFuncionamento from './utils/horariosFuncionamento';
+import * as horariosFuncionamento from './utils/timeUtils';
 import * as nav from './modules/navigation';
 
 // ==========================================
