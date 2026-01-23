@@ -377,11 +377,6 @@ document.getElementById('btn-clear-history')?.addEventListener('click', async ()
     }
 });
 
-document.getElementById('btn-logout')?.addEventListener('click', async () => {
-    await supabase.auth.signOut();
-    window.location.href = '/index.html';
-});
-
 document.getElementById('btn-save-password-admin')?.addEventListener('click', async () => {
     const novaSenha = (document.getElementById('new-password-admin') as HTMLInputElement).value;
     if (novaSenha.length < 6) return alert("Mínimo 6 dígitos");
@@ -484,31 +479,45 @@ function toggleSidebar() {
 }
 
 async function logout() {
-    if (!confirm("Deseja realmente sair?")) return;
-    const { error } = await supabase.auth.signOut();
-    if (!error) window.location.href = '/login.html';
+    await supabase.auth.signOut();
+    window.location.href = '/login.html';
 }
 
 (window as any).toggleSidebar = toggleSidebar;
 (window as any).logout = logout;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    // 1. Verifica autenticação primeiro
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+        window.location.href = '/login.html';
+        return;
+    }
+    
+    // 2. Mostra a página (estava com opacity-0)
+    document.body.classList.remove('opacity-0');
+    
+    // 3. Configura event listeners
     document.getElementById('form-agendamento')?.addEventListener('submit', salvarAgendamento);
     document.getElementById('btn-logout')?.addEventListener('click', logout);
     document.getElementById('btn-logout-sidebar')?.addEventListener('click', logout);
 
+    // 4. Inicializa módulos de navegação
     nav.inicializarModulos();
 
-    // Manutenção automática de recorrências
-    nav.verificarEManterRecorrencias();
-
-    // Inicializa configurações
-    await horariosFuncionamento.preencherFormularioHorarios();
-
-    carregarAgenda();
+    // 5. Carrega a agenda PRIMEIRO (prioridade para o usuário ver)
+    await carregarAgenda();
+    
+    // 6. Configura realtime
     configurarRealtime();
 
-    // Atualiza a agenda a cada 60 segundos para atualizar os status visuais (Ex: Finalizado)
+    // 7. Inicializa configurações de horários (em background)
+    horariosFuncionamento.preencherFormularioHorarios();
+
+    // 8. Manutenção de recorrências (em background, não bloqueia)
+    nav.verificarEManterRecorrencias();
+
+    // 9. Atualiza a agenda a cada 60 segundos
     setInterval(() => {
         carregarAgenda();
     }, 60000);
