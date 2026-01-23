@@ -1,0 +1,16 @@
+# Variáveis de Ambiente (SEGURANÇA!)
+.env
+.env.local
+.env.*.local
+
+# Dependências (Não precisam subir, o package.json já as lista)
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs e arquivos de sistema
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store

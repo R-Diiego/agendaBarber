@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .glass {
+            background: rgba(30, 30, 30, 0.7);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Ajustes para iPhone/iOS Safe Areas */
+        header {
+            padding-top: calc(env(safe-area-inset-top) + 0.5rem) !important;
+        }
+
+        body {
+            padding-bottom: calc(env(safe-area-inset-bottom) + 2.5rem) !important;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .gold-gradient {
+            background: linear-gradient(135deg, #EAB308 0%, #B45309 100%);
+        }
+
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+
+        @keyframes fadeOutLeft {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+
+            to {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+        }
+
+        .animate-out {
+            animation: fadeOutLeft 0.4s ease forwards;
+            pointer-events: none;
+        }
+
+        /* Utilitários de exibição dos modais */
+        .modal-hidden {
+            display: none !important;
+        }
+
+        .modal-visible {
+            display: flex !important;
+        }
+    </style>
+    <title>BarberAdmin Premium</title>
+</head>
+
+<body class="bg-[#0f0f0f] text-slate-200 min-h-screen pb-10 opacity-0 transition-opacity duration-300">
+    <script type="module">
+        import { supabase } from './src/services/supabase.ts';
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) {
+            window.location.href = '/login.html';
+        } else {
+            document.body.classList.remove('opacity-0');
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('svg');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 1.274-4.057 5.064-7 9.542-7 1.225 0 2.392.21 3.475.592m3.06 3.06a10.048 10.048 0 011.83 4.348m-8.47 8.47l3 3m-3-3l-3-3m12 12L3 3"></path>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>';
+            }
+        }
+    </script>
+
+    <header class="p-2 px-4 sticky top-0 z-20 glass border-b border-white/5">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <img src="/logo.png" alt="Logo" class="w-14 h-auto opacity-90">
+                <h1
+                    class="text-sm font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent leading-tight mt-0.5">
+                    Minha Agenda</h1>
+            </div>
+
+            <button onclick="toggleSidebar()" class="p-2 text-slate-400 hover:text-white transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16">
+                    </path>
+                </svg>
+            </button>
+        </div>
+        <div id="date-selector" class="flex gap-3 overflow-x-auto no-scrollbar py-2 mt-1"></div>
+    </header>
+
+    <!-- Sidebar (Menu Lateral) -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] hidden opacity-0 transition-opacity duration-300">
+    </div>
+    <aside id="sidebar"
+        class="fixed top-0 right-0 bottom-0 w-64 bg-[#121214] border-l border-white/5 z-[90] translate-x-full transition-transform duration-300 p-6 flex flex-col gap-8 shadow-2xl">
+        <div class="flex items-center gap-3 pb-6 border-b border-white/5">
+            <img src="/logo.png" alt="Logo" class="w-10 h-auto">
+            <span class="font-black text-sm tracking-tighter uppercase italic">Barber<span
+                    class="text-yellow-500">Agenda</span></span>
+        </div>
+
+        <nav class="flex flex-col gap-4">
+            <button onclick="navegar('agenda'); toggleSidebar()" id="nav-agenda"
+                class="flex items-center gap-4 p-4 rounded-2xl bg-yellow-500/10 text-yellow-500 font-bold text-xs uppercase tracking-widest transition-all">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M19 4H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z" />
+                </svg>
+                Agenda
+            </button>
+            <button onclick="navegar('fixos'); toggleSidebar()" id="nav-fixos"
+                class="flex items-center gap-4 p-4 rounded-2xl text-slate-500 hover:bg-white/5 font-bold text-xs uppercase tracking-widest transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                Clientes Fixos
+            </button>
+            <button onclick="navegar('ajustes'); toggleSidebar()" id="nav-ajustes"
+                class="flex items-center gap-4 p-4 rounded-2xl text-slate-500 hover:bg-white/5 font-bold text-xs uppercase tracking-widest transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <circle cx="12" cy="12" r="3" stroke-width="2" />
+                </svg>
+                Configurações
+            </button>
+        </nav>
+
+        <div class="mt-auto">
+            <button id="btn-logout-sidebar"
+                class="w-full flex items-center gap-4 p-4 rounded-2xl text-red-500 hover:bg-red-500/10 font-bold text-xs uppercase tracking-widest transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                    </path>
+                </svg>
+                Sair
+            </button>
+        </div>
+    </aside>
+
+
+    <main id="secao-agenda" class="p-5 space-y-5">
+        <div id="agenda-container">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Próximos Horários</h2>
+            <div class="flex flex-col items-center justify-center py-20 opacity-30">
+                <p class="text-sm font-medium">Carregando agendamentos...</p>
+            </div>
+        </div>
+    </main>
+
+    <main id="secao-fixos" class="p-5 space-y-5 hidden">
+        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Clientes Fixos</h2>
+        <div id="lista-fixos" class="space-y-3 mb-6"></div>
+        <button onclick="abrirModalFixo()"
+            class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span class="font-bold text-sm">Adicionar Cliente Fixo</span>
+        </button>
+    </main>
+
+    <main id="secao-ajustes" class="p-5 space-y-8 hidden">
+
+        <div class="space-y-4">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Conta e Segurança</h2>
+            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-3">
+                <button onclick="document.getElementById('modal-config-admin').classList.remove('hidden')"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 flex items-center justify-between text-white hover:border-yellow-500/50 transition-all">
+                    <span class="text-sm font-semibold">Alterar Senha de Acesso</span>
+                    <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z">
+                        </path>
+                    </svg>
+                </button>
+                <button id="btn-logout"
+                    class="w-full bg-red-500/10 border border-red-500/20 rounded-2xl py-4 px-5 flex items-center justify-between text-red-500 hover:bg-red-500/20 transition-all">
+                    <span class="text-sm font-bold">Sair do Sistema</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Funcionamento -->
+        <div class="space-y-4">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Horários de Funcionamento</h2>
+            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-6">
+
+                <!-- Segunda a Sexta -->
+                <div class="space-y-3">
+                    <h3 class="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                        Segunda a Sexta
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label
+                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
+                            <input type="time" id="seg-sex-abertura"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                        <div>
+                            <label
+                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
+                            <input type="time" id="seg-sex-fechamento"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sábado -->
+                <div class="space-y-3 pt-3 border-t border-white/5">
+                    <h3
+                        class="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                        Sábado
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label
+                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
+                            <input type="time" id="sab-abertura"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                        <div>
+                            <label
+                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
+                            <input type="time" id="sab-fechamento"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Almoço -->
+                <div class="pt-3 border-t border-white/5">
+                    <div class="flex items-center gap-3 mb-3">
+                        <input type="checkbox" id="almoco-ativo"
+                            class="w-4 h-4 rounded-lg bg-white/10 border-white/20 text-yellow-500 focus:ring-yellow-500/50">
+                        <label for="almoco-ativo"
+                            class="text-xs font-bold text-slate-400 uppercase underline decoration-yellow-500/30 underline-offset-4">Horário
+                            de Almoço</label>
+                    </div>
+                    <div id="almoco-config" class="grid grid-cols-2 gap-3 hidden">
+                        <div>
+                            <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Início</label>
+                            <input type="time" id="almoco-inicio"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fim</label>
+                            <input type="time" id="almoco-fim"
+                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-salvar-horarios"
+                    class="w-full bg-yellow-500 text-black font-black py-3 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/10 uppercase text-xs tracking-widest">
+                    Salvar Configurações
+                </button>
+            </div>
+        </div>
+
+        <!-- Feriados / Datas Fechadas -->
+        <div class="space-y-4">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Feriados e Bloqueios</h2>
+            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-4">
+                <div class="flex gap-2">
+                    <input type="date" id="nova-data-fechada"
+                        class="flex-1 bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-red-500/50 text-sm">
+                    <button id="btn-add-data-fechada"
+                        class="bg-red-500/10 border border-red-500/30 text-red-500 px-4 rounded-2xl hover:bg-red-500/20 transition-all font-bold text-xs uppercase tracking-tighter">
+                        Bloquear
+                    </button>
+                </div>
+                <div id="lista-datas-fechadas" class="flex flex-wrap gap-2">
+                    <!-- Badges de datas aqui -->
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Serviços</h2>
+            <div id="lista-servicos" class="space-y-3"></div>
+            <button onclick="abrirModalServico()"
+                class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span class="font-bold text-sm text-center">Adicionar Novo Serviço</span>
+            </button>
+        </div>
+
+        <div class="space-y-4 pt-4">
+            <h2 class="text-xs font-bold text-red-500/70 uppercase tracking-[0.2em] ml-1 text-center">Zona de Perigo
+            </h2>
+            <div class="bg-red-500/5 border border-red-500/10 p-6 rounded-3xl text-center">
+                <p class="text-[11px] text-slate-500 mb-4">A limpeza remove agendamentos de dias anteriores para
+                    otimizar o sistema.</p>
+                <button id="btn-clear-history"
+                    class="w-full bg-red-500/10 border border-red-500/20 text-red-500 font-bold py-4 rounded-2xl hover:bg-red-500/20 transition-all text-xs">
+                    LIMPAR HISTÓRICO PASSADO
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Botão Flutuante (Add Agendamento) -->
+    <button onclick="handleAbrirModal()"
+        class="fixed bottom-8 right-6 w-14 h-14 gold-gradient rounded-2xl shadow-lg flex items-center justify-center text-black transition-transform active:scale-90 z-30">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path>
+        </svg>
+    </button>
+
+    <div id="modal-novo" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass w-full max-w-md border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Novo Horário</h2>
+                <button onclick="fecharModalNovo()" class="text-slate-500 hover:text-white"><svg class="w-6 h-6"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg></button>
+            </div>
+            <form id="form-agendamento" class="space-y-5">
+                <input type="hidden" id="agendamento-id">
+                <input type="text" id="input-nome" required placeholder="Nome do Cliente"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none focus:border-yellow-500/50">
+                <select id="servico-select" required
+                    class="w-full bg-[#1a1a1a] border border-white/10 rounded-2xl py-4 px-5 text-white outline-none"></select>
+                <input type="date" id="input-data" required
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                <select id="input-hora" required
+                    class="w-full bg-[#1a1a1a] border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                    <option value="">Selecione a data primeiro</option>
+                </select>
+                <button type="submit"
+                    class="w-full gold-gradient text-black font-black py-5 rounded-2xl shadow-lg active:scale-95 transition-all">CONFIRMAR</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-fixo" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass w-full max-w-md border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Cliente Fixo</h2>
+                <button onclick="fecharModalFixo()" class="text-slate-500 hover:text-white"><svg class="w-6 h-6"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg></button>
+            </div>
+            <form id="form-fixo" class="space-y-5">
+                <input type="hidden" id="fixo-id">
+                <input type="text" id="fixo-nome" required placeholder="Nome do Cliente"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                <select id="fixo-servico" required
+                    class="w-full bg-[#1a1a1a] border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                    <option value="">Carregando serviços...</option>
+                </select>
+                <select id="fixo-dia" required
+                    class="w-full bg-[#1a1a1a] border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                    <option value="1">Segunda</option>
+                    <option value="2">Terça</option>
+                    <option value="3">Quarta</option>
+                    <option value="4">Quinta</option>
+                    <option value="5">Sexta</option>
+                    <option value="6">Sábado</option>
+                </select>
+                <input type="time" id="fixo-hora" required
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                <button type="submit"
+                    class="w-full gold-gradient text-black font-black py-5 rounded-2xl shadow-lg">SALVAR FIXO</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-servico"
+        class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass w-full max-w-md border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Serviço</h2>
+                <button onclick="fecharModalServico()" class="text-slate-500 hover:text-white"><svg class="w-6 h-6"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg></button>
+            </div>
+            <form id="form-servico" class="space-y-5">
+                <input type="hidden" id="servico-id">
+                <input type="text" id="servico-nome" required placeholder="Nome do Serviço"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                <input type="number" id="servico-duracao" required placeholder="Duração (minutos)"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none">
+                <textarea id="servico-descricao" rows="3" placeholder="Descrição (opcional)"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-white outline-none resize-none"></textarea>
+                <button type="submit" class="w-full gold-gradient text-black font-black py-5 rounded-2xl">SALVAR
+                    SERVIÇO</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-config-admin"
+        class="hidden fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass w-full max-w-xs border border-white/10 rounded-[2.5rem] p-8 space-y-6">
+            <div class="text-center">
+                <h2 class="text-lg font-bold text-white">Nova Senha</h2>
+                <p class="text-xs text-slate-500">Mínimo 6 caracteres</p>
+            </div>
+            <div class="space-y-4">
+                <div class="relative">
+                    <input type="password" id="new-password-admin" placeholder="Digite a nova senha"
+                        class="w-full bg-black/40 border border-white/10 rounded-2xl p-4 pr-12 text-white focus:border-yellow-500/50 outline-none text-center">
+                    <button type="button" onclick="togglePasswordVisibility('new-password-admin', this)"
+                        class="absolute right-4 top-4 text-slate-500 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="document.getElementById('modal-config-admin').classList.add('hidden')"
+                        class="bg-white/5 text-white py-3 rounded-xl text-[10px] font-bold">CANCELAR</button>
+                    <button id="btn-save-password-admin"
+                        class="gold-gradient text-black py-3 rounded-xl text-[10px] font-bold">SALVAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
