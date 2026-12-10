@@ -1,4 +1,9 @@
-import { supabase } from '../services/supabase';
+import { supabasePublico } from '../services/supabasePublico';
+
+// Cliente completo (com login) só é carregado quando o admin grava algo
+async function clienteAutenticado() {
+    return (await import('../services/supabase')).supabase;
+}
 
 export interface HorariosFuncionamento {
     semana: {
@@ -64,12 +69,12 @@ export async function carregarHorariosFuncionamento(): Promise<HorariosFuncionam
         const config = obterConfigPadrao();
 
         const [configResult, bloqueiosResult] = await Promise.all([
-            supabase
+            supabasePublico
                 .from('configuracoes_sistema')
                 .select('configuracoes')
                 .eq('id', 'global')
                 .maybeSingle(),
-            supabase.from('bloqueios_data').select('data_bloqueio')
+            supabasePublico.from('bloqueios_data').select('data_bloqueio')
         ]);
 
         if (configResult.error) throw configResult.error;
@@ -98,6 +103,7 @@ export async function carregarHorariosFuncionamento(): Promise<HorariosFuncionam
 export async function salvarHorariosFuncionamento(config: HorariosFuncionamento): Promise<void> {
     const { datasFechadas, ...configParaSalvar } = config;
 
+    const supabase = await clienteAutenticado();
     const { error } = await supabase
         .from('configuracoes_sistema')
         .upsert({
@@ -163,6 +169,7 @@ export function renderizarDatasFechadas(datas: string[]): void {
  * Adiciona uma data bloqueada no Supabase
  */
 export async function adicionarDataFechada(data: string): Promise<void> {
+    const supabase = await clienteAutenticado();
     const { error } = await supabase.from('bloqueios_data').insert([{ data_bloqueio: data, motivo: 'Bloqueio administrativo' }]);
     if (error) {
         if (error.code === '23505') alert('Esta data já está bloqueada.');
@@ -178,6 +185,7 @@ export async function adicionarDataFechada(data: string): Promise<void> {
  * Remove uma data bloqueada no Supabase
  */
 export async function removerDataFechada(data: string): Promise<void> {
+    const supabase = await clienteAutenticado();
     const { error } = await supabase.from('bloqueios_data').delete().eq('data_bloqueio', data);
     if (error) {
         alert('Erro ao remover bloqueio: ' + error.message);

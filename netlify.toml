@@ -1,3 +1,7 @@
+# Versão do Node usada no build do Netlify (Vite 6 exige Node 18+)
+[build.environment]
+  NODE_VERSION = "22"
+
 # Cabeçalhos de cache do Netlify
 # Arquivos em /assets têm hash no nome (gerado pelo Vite), então podem
 # ficar em cache por 1 ano: qualquer mudança gera um nome de arquivo novo.

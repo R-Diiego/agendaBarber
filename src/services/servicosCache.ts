@@ -1,4 +1,9 @@
-import { supabase } from './supabase';
+import { supabasePublico } from './supabasePublico';
+
+// Cliente completo (com login) só é carregado quando o admin precisa
+async function clienteAutenticado() {
+    return (await import('./supabase')).supabase;
+}
 import { Service } from '../types/database';
 
 // ==========================================
@@ -71,8 +76,8 @@ export async function getServicosAtivos(): Promise<Service[]> {
         return cache.loading;
     }
 
-    // Inicia nova query
-    cache.loading = fetchServicos(true);
+    // Inicia nova query (aproveita a busca antecipada do index.html, se houver)
+    cache.loading = usarPrefetchOuBuscar();
     
     try {
         const servicos = await cache.loading;
@@ -83,6 +88,21 @@ export async function getServicosAtivos(): Promise<Service[]> {
     } finally {
         cache.loading = null;
     }
+}
+
+/**
+ * Usa a resposta da busca antecipada feita no index.html (apenas uma vez).
+ * Se ela falhou ou não existe, faz a consulta normal pelo cliente Supabase.
+ */
+async function usarPrefetchOuBuscar(): Promise<Service[]> {
+    const w = window as unknown as { __servicosPrefetch?: Promise<Service[] | null> };
+    const prefetch = w.__servicosPrefetch;
+    if (prefetch) {
+        w.__servicosPrefetch = undefined;
+        const dados = await prefetch;
+        if (Array.isArray(dados)) return dados;
+    }
+    return fetchServicos(true);
 }
 
 /**
@@ -97,16 +117,17 @@ export async function getTodosServicos(): Promise<Service[]> {
  * Função interna que faz a query real
  */
 async function fetchServicos(apenasAtivos: boolean): Promise<Service[]> {
-    let query = supabase
-        .from('servicos')
-        .select('*')
-        .order('nome', { ascending: true });
-
-    if (apenasAtivos) {
-        query = query.eq('ativo', true);
-    }
-
-    const { data, error } = await query;
+    // Serviços ativos: leitura pública (cliente leve). Todos (admin): cliente com login.
+    const { data, error } = apenasAtivos
+        ? await supabasePublico
+            .from('servicos')
+            .select('*')
+            .eq('ativo', true)
+            .order('nome', { ascending: true })
+        : await (await clienteAutenticado())
+            .from('servicos')
+            .select('*')
+            .order('nome', { ascending: true });
 
     if (error) {
         console.error('Erro ao buscar serviços:', error);
@@ -140,6 +161,7 @@ export async function getServicoPorId(id: string): Promise<Service | null> {
     }
 
     // Se não encontrou no cache, busca direto
+    const supabase = await clienteAutenticado();
     const { data, error } = await supabase
         .from('servicos')
         .select('*')

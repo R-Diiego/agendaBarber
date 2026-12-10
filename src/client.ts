@@ -1,4 +1,4 @@
-import { supabase } from './services/supabase';
+import { supabasePublico as supabase } from './services/supabasePublico';
 import { getServicosAtivos, getServicosAtivosSalvos } from './services/servicosCache';
 import { Service } from './types/database';
 import * as horariosFuncionamento from './utils/timeUtils';

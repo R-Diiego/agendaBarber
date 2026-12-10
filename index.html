@@ -7,18 +7,26 @@
     <meta name="description"
         content="Agende seu corte de cabelo na BarberAgenda. Sistema de agendamento online rápido, fácil e moderno.">
     <meta name="theme-color" content="#0d0d0d">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="BarberAgenda">
     <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" href="/logo.png">
-    <link rel="apple-touch-icon" href="/logo.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     <!-- Preconnect para carregar fontes mais rápido -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Preconnect com o Supabase: abre a conexão enquanto o JS ainda carrega -->
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>
+    <!-- Busca antecipada dos serviços: começa assim que o HTML chega, sem esperar o JS.
+         O src/services/servicosCache.ts aproveita esta resposta (usada uma única vez). -->
+    <script>
+        window.__servicosPrefetch = fetch('%VITE_SUPABASE_URL%/rest/v1/servicos?select=*&ativo=eq.true&order=nome.asc&apikey=%VITE_SUPABASE_ANON_KEY%')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+    </script>
     <!-- Logo do cabeçalho: começa a baixar imediatamente -->
     <link rel="preload" as="image" href="/logo-header.webp" type="image/webp" fetchpriority="high">
 
@@ -26,7 +34,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="BarberAgenda | Agendamento Online">
     <meta property="og:description" content="Garanta seu horário na melhor barbearia com apenas alguns cliques.">
-    <meta property="og:image" content="/logo.png">
+    <meta property="og:image" content="https://mateusalvesbarber.netlify.app/logo.png">
 
     <title>Agendar Horário | BarberAgenda</title>
     <!-- Fonte carregada sem bloquear a exibição da página -->

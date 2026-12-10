@@ -7,7 +7,7 @@ export default defineConfig({
         target: 'es2019', // Compatível com celulares antigos (iOS 13+, Android Chrome 73+)
         cssMinify: true, // Minifica CSS
         sourcemap: false, // Desativa sourcemaps em produção
-        // Otimização para Hostinger: chunks menores para melhor cache
+        // Chunks menores para melhor cache
         chunkSizeWarningLimit: 500,
         rollupOptions: {
             input: {
@@ -21,9 +21,11 @@ export default defineConfig({
                 entryFileNames: 'assets/js/[name]-[hash].js',
                 assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
                 // Separa dependências em chunks próprios para melhor cache
-                manualChunks: {
-                    // SDK do Supabase isolado (maior dependência ~150KB)
-                    'vendor-supabase': ['@supabase/supabase-js'],
+                manualChunks(id) {
+                    // Cliente leve de consultas (usado na página pública de agendamento)
+                    if (id.includes('node_modules/@supabase/postgrest-js')) return 'vendor-postgrest';
+                    // SDK completo do Supabase (login, realtime etc.), usado só pelo admin
+                    if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
                 }
             }
         },
