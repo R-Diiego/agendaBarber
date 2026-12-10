@@ -7,6 +7,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Build antigo do admin/login (arquivos com hash no nome, nunca mudam)
+[[headers]]
+  for = "/admin-legacy/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Imagens sem hash no nome: cache de 7 dias
 [[headers]]
   for = "/*.webp"
