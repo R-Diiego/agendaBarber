@@ -1,5 +1,5 @@
 import { supabase } from './services/supabase';
-import { getServicosAtivos } from './services/servicosCache';
+import { getServicosAtivos, getServicosAtivosSalvos } from './services/servicosCache';
 import { Service } from './types/database';
 import * as horariosFuncionamento from './utils/timeUtils';
 import { timeToMinutes } from './utils/timeUtils';
@@ -43,23 +43,46 @@ async function carregarServicos() {
     const container = document.getElementById('servicos-container');
     if (!container) return;
 
-    // Mostra loading
-    container.innerHTML = `
-        <div class="flex flex-col items-center justify-center py-10 opacity-50">
-            <div class="w-6 h-6 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin mb-2"></div>
-            <p class="text-sm text-slate-400">Carregando serviços...</p>
-        </div>
-    `;
+    // Visitas seguintes: mostra na hora os serviços salvos da última visita
+    const servicosSalvos = getServicosAtivosSalvos();
+    let assinaturaRenderizada: string | null = null;
+
+    if (servicosSalvos && servicosSalvos.length > 0) {
+        renderizarServicos(container, servicosSalvos);
+        assinaturaRenderizada = JSON.stringify(servicosSalvos);
+    } else {
+        // Primeira visita: mostra loading
+        container.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-10 opacity-50">
+                <div class="w-6 h-6 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                <p class="text-sm text-slate-400">Carregando serviços...</p>
+            </div>
+        `;
+    }
 
     try {
+        // Busca a lista atualizada no banco (em segundo plano, se já mostrou a salva)
         const servicos = await getServicosAtivos();
 
-        if (servicos.length === 0) {
-            container.innerHTML = `<p class="text-slate-500 text-center py-10">Nenhum serviço disponível.</p>`;
-            return;
-        }
+        // Só redesenha se a lista mudou, para não piscar a tela
+        if (JSON.stringify(servicos) === assinaturaRenderizada) return;
 
-        container.innerHTML = servicos.map(servico => `
+        renderizarServicos(container, servicos);
+    } catch (error) {
+        console.error('Erro ao carregar serviços:', error);
+        // Se já está mostrando a lista salva, mantém ela na tela
+        if (assinaturaRenderizada) return;
+        container.innerHTML = `<p class="text-red-500 text-center py-10">Erro ao carregar serviços. Tente novamente.</p>`;
+    }
+}
+
+function renderizarServicos(container: HTMLElement, servicos: Service[]) {
+    if (servicos.length === 0) {
+        container.innerHTML = `<p class="text-slate-500 text-center py-10">Nenhum serviço disponível.</p>`;
+        return;
+    }
+
+    container.innerHTML = servicos.map(servico => `
             <button onclick="selecionarServico('${servico.id}', '${servico.nome}', ${servico.duracao_minutos})" 
                 class="w-full bg-zinc-900/50 border border-white/10 p-3 md:p-5 rounded-2xl flex items-center justify-between hover:border-yellow-500/50 hover:bg-zinc-800/50 transition-all group group-active:scale-[0.98]">
                 <div class="text-left">
@@ -74,10 +97,6 @@ async function carregarServicos() {
                 </div>
             </button>
         `).join('');
-    } catch (error) {
-        console.error('Erro ao carregar serviços:', error);
-        container.innerHTML = `<p class="text-red-500 text-center py-10">Erro ao carregar serviços. Tente novamente.</p>`;
-    }
 }
 
 function selecionarServico(id: string, nome: string, duracao: number) {

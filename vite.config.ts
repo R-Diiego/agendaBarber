@@ -4,7 +4,7 @@ import { resolve } from 'path';
 export default defineConfig({
     build: {
         minify: 'esbuild', // Minificação rápida para produção
-        target: 'esnext', // Suporta top-level await
+        target: 'es2019', // Compatível com celulares antigos (iOS 13+, Android Chrome 73+)
         cssMinify: true, // Minifica CSS
         sourcemap: false, // Desativa sourcemaps em produção
         // Otimização para Hostinger: chunks menores para melhor cache
@@ -29,7 +29,7 @@ export default defineConfig({
         },
     },
     esbuild: {
-        target: 'esnext',
+        target: 'es2019',
         // ✅ Remove console.log e debugger em produção
         drop: ['console', 'debugger'],
         // Minificação adicional de identificadores

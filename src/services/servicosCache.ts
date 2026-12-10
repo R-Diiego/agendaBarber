@@ -20,6 +20,35 @@ const cache: CacheData = {
     loading: null
 };
 
+// Cache persistente (localStorage): permite mostrar os serviços na hora em
+// visitas seguintes, enquanto a lista atualizada é buscada em segundo plano.
+const STORAGE_KEY = 'servicosAtivosCache';
+const STORAGE_TTL = 7 * 24 * 60 * 60 * 1000; // 7 dias
+
+/**
+ * Lê os serviços salvos da última visita (ou null se não houver / estiver inválido)
+ */
+export function getServicosAtivosSalvos(): Service[] | null {
+    try {
+        const bruto = localStorage.getItem(STORAGE_KEY);
+        if (!bruto) return null;
+        const salvo = JSON.parse(bruto);
+        if (!salvo || !Array.isArray(salvo.servicos) || typeof salvo.timestamp !== 'number') return null;
+        if (Date.now() - salvo.timestamp > STORAGE_TTL) return null;
+        return salvo.servicos as Service[];
+    } catch {
+        return null;
+    }
+}
+
+function salvarServicosAtivos(servicos: Service[]): void {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ servicos, timestamp: Date.now() }));
+    } catch {
+        // localStorage indisponível (modo privado, cota cheia): ignora
+    }
+}
+
 /**
  * Verifica se o cache ainda é válido
  */
@@ -49,6 +78,7 @@ export async function getServicosAtivos(): Promise<Service[]> {
         const servicos = await cache.loading;
         cache.servicos = servicos;
         cache.timestamp = Date.now();
+        salvarServicosAtivos(servicos);
         return servicos;
     } finally {
         cache.loading = null;
@@ -92,6 +122,11 @@ async function fetchServicos(apenasAtivos: boolean): Promise<Service[]> {
 export function invalidarCacheServicos(): void {
     cache.servicos = null;
     cache.timestamp = 0;
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // ignora
+    }
 }
 
 /**

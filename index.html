@@ -17,6 +17,10 @@
     <!-- Preconnect para carregar fontes mais rápido -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Preconnect com o Supabase: abre a conexão enquanto o JS ainda carrega -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>
+    <!-- Logo do cabeçalho: começa a baixar imediatamente -->
+    <link rel="preload" as="image" href="/logo-header.webp" type="image/webp" fetchpriority="high">
 
     <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website">
@@ -24,11 +28,16 @@
     <meta property="og:description" content="Garanta seu horário na melhor barbearia com apenas alguns cliques.">
     <meta property="og:image" content="/logo.png">
 
-    <title>Agendar Horário | BarberAgenda</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Agendar Horário | BarberAgenda</title>
+    <!-- Fonte carregada sem bloquear a exibição da página -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    </noscript>
     <style>
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             text-rendering: optimizeLegibility;
@@ -42,9 +51,15 @@
             background: rgba(9, 9, 11, 0.7);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.05);
-            /* Otimização para iOS/WebKit */
-            transform: translateZ(0);
-            will-change: backdrop-filter;
+        }
+
+        /* Fundo decorativo: gradiente radial no lugar de filter: blur (muito mais leve no celular) */
+        .bg-glow-gold {
+            background: radial-gradient(closest-side, rgba(234, 179, 8, 0.15), rgba(234, 179, 8, 0));
+        }
+
+        .bg-glow-orange {
+            background: radial-gradient(closest-side, rgba(124, 45, 18, 0.15), rgba(124, 45, 18, 0));
         }
 
         .min-h-dynamic {
@@ -143,19 +158,16 @@
 <body class="bg-[#0d0d0d] text-slate-200 overflow-x-hidden">
     <!-- Background Deco -->
     <div class="fixed inset-0 z-0 pointer-events-none">
-        <div
-            class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-yellow-500/15 rounded-full blur-[120px] will-change-transform">
-        </div>
-        <div
-            class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-orange-900/15 rounded-full blur-[120px] will-change-transform">
-        </div>
+        <div class="absolute top-[-25%] left-[-25%] w-[80%] h-[80%] bg-glow-gold"></div>
+        <div class="absolute bottom-[-25%] right-[-25%] w-[80%] h-[80%] bg-glow-orange"></div>
     </div>
 
     <div class="relative z-10 min-h-dynamic flex flex-col p-4 md:p-8">
         <!-- Header -->
         <!-- Header -->
         <header class="max-w-2xl mx-auto w-full flex flex-col items-center justify-center mb-2">
-            <img src="/logo.png" alt="Logo Barbearia" width="144" height="144" fetchpriority="high" loading="eager"
+            <img src="/logo-header.webp" alt="Logo Barbearia" width="144" height="124" fetchpriority="high" loading="eager"
+                decoding="async"
                 class="w-36 md:w-48 h-auto mb-2 animate-in fade-in zoom-in duration-700">
             <div class="text-center">
                 <h1 class="text-xl md:text-3xl font-black tracking-tighter text-white uppercase italic leading-none">
@@ -339,7 +351,7 @@
         </footer>
     </div>
 
-    <!-- Script Entry -->
+    <!-- Script Entry -->
 </body>
 
 </html>

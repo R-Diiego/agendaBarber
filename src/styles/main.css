@@ -20,8 +20,6 @@
         -webkit-text-size-adjust: 100%;
         /* Scroll suave */
         scroll-behavior: smooth;
-        /* Força aceleração de hardware */
-        -webkit-transform: translateZ(0);
     }
     
     body {
@@ -73,7 +71,16 @@
         -webkit-backdrop-filter: blur(12px);
         backdrop-filter: blur(12px);
     }
-    
+
+    /* No celular o desfoque de fundo é caro: usa fundo sólido no lugar */
+    @media (max-width: 767px) {
+        .glass {
+            background: rgba(24, 24, 27, 0.95);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+
     /* Botão gold otimizado */
     .btn-gold {
         background: linear-gradient(135deg, #EAB308 0%, #B45309 100%);

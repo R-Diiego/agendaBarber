@@ -1,0 +1,30 @@
+# Cabeçalhos de cache do Netlify
+# Arquivos em /assets têm hash no nome (gerado pelo Vite), então podem
+# ficar em cache por 1 ano: qualquer mudança gera um nome de arquivo novo.
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Imagens sem hash no nome: cache de 7 dias
+[[headers]]
+  for = "/*.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Service worker e manifest precisam sempre da versão mais recente
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
