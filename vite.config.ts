@@ -7,6 +7,8 @@ export default defineConfig({
         target: 'esnext', // Suporta top-level await
         cssMinify: true, // Minifica CSS
         sourcemap: false, // Desativa sourcemaps em produção
+        // Otimização para Hostinger: chunks menores para melhor cache
+        chunkSizeWarningLimit: 500,
         rollupOptions: {
             input: {
                 main: resolve(__dirname, 'index.html'),
@@ -15,18 +17,28 @@ export default defineConfig({
             },
             output: {
                 // Melhora cache com nomes baseados em hash
-                chunkFileNames: 'assets/[name]-[hash].js',
-                entryFileNames: 'assets/[name]-[hash].js',
-                assetFileNames: 'assets/[name]-[hash].[ext]',
-                // Separa o Supabase em chunk próprio (maior dependência)
+                chunkFileNames: 'assets/js/[name]-[hash].js',
+                entryFileNames: 'assets/js/[name]-[hash].js',
+                assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
+                // Separa dependências em chunks próprios para melhor cache
                 manualChunks: {
-                    supabase: ['@supabase/supabase-js']
+                    // SDK do Supabase isolado (maior dependência ~150KB)
+                    'vendor-supabase': ['@supabase/supabase-js'],
                 }
             }
         },
     },
     esbuild: {
         target: 'esnext',
-        drop: ['console', 'debugger'] // Remove console.log em produção
+        // ✅ Remove console.log e debugger em produção
+        drop: ['console', 'debugger'],
+        // Minificação adicional de identificadores
+        minifyIdentifiers: true,
+        minifySyntax: true,
+        minifyWhitespace: true,
+    },
+    // Otimizações de produção
+    define: {
+        'process.env.NODE_ENV': JSON.stringify('production')
     }
 });

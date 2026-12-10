@@ -7,17 +7,19 @@
     <meta name="theme-color" content="#0d0d0d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BarberAdmin">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="apple-touch-icon" href="/logo.png">
 
     <!-- Preconnect para carregar fontes mais rápido -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link rel="stylesheet" href="/src/styles/main.css">
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         .glass {
             background: rgba(30, 30, 30, 0.7);
-            -webkit-backdrop-filter: blur(10px);
             backdrop-filter: blur(10px);
         }
 
@@ -27,7 +29,6 @@
         }
 
         body {
-            padding-bottom: calc(env(safe-area-inset-bottom) + 2.5rem) !important;
             font-family: 'Inter', sans-serif;
         }
 
@@ -35,8 +36,37 @@
             background: linear-gradient(135deg, #EAB308 0%, #B45309 100%);
         }
 
+        .blue-gradient {
+            background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+        }
+
+        input[type="date"],
+        input[type="time"],
+        input[type="datetime-local"] {
+            color-scheme: dark;
+            text-align: left;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+                 appearance: none;
+            display: block;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="%23ffffff" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2rem;
+        }
+
+        /* Esconder ícone nativo mas manter clicável */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator,
         input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-            filter: invert(1);
+            opacity: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: pointer;
         }
 
         @keyframes fadeOutLeft {
@@ -64,11 +94,117 @@
         .modal-visible {
             display: flex !important;
         }
+
+        /* Header fixo no topo */
+        header {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 20 !important;
+        }
+
+        /* Container de conteúdo principal com padding para o header */
+        main {
+            padding-top: 115px;
+            /* Reduzido para metade do espaço extra anterior */
+            padding-bottom: 20px;
+            /* Reduzido - sem faixa embaixo */
+            min-height: 100vh;
+        }
+
+        /* Títulos das seções com margem superior */
+        main>h2 {
+            margin-top: 0 !important;
+            margin-bottom: 1rem !important;
+        }
+
+        /* Container com scroll para listas de agendamentos */
+        .scroll-container {
+            max-height: calc(100vh - 155px);
+            /* Ajustado para o novo padding-top */
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            /* Scroll suave no iOS */
+            padding-top: 0px;
+            /* Removido padding interno para controle total via main */
+            /* Scrollbar invisível mas funcional */
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Esconder scrollbar no Chrome/Safari/Edge */
+        .scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Sidebar fixo com scroll próprio */
+        aside {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            height: 100% !important;
+            /* Voltar para 100% que é mais estável com fixed */
+            overflow-y: auto !important;
+            z-index: 90 !important;
+            padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+            background-color: transparent !important;
+            /* Fundo transparente pois o ::before fará o trabalho */
+            /* iOS Scroll Smooth */
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* TRUQUE PARA IOS: Fundo "infinito" fixo que nunca corta */
+        aside::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 16rem;
+            /* Mesma largura do menu (w-64) */
+            background-color: #121214;
+            z-index: -1;
+            /* Fica atrás do conteúdo do menu */
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Botão flutuante sempre visível */
+        .btn-floating {
+            position: fixed !important;
+            bottom: 3.5rem !important;
+            /* Ajustado para 3.5rem (aprox 56px) + safe area */
+            bottom: calc(3.5rem + env(safe-area-inset-bottom)) !important;
+            right: 1.5rem !important;
+            z-index: 99 !important;
+        }
+
+        /* Overlay do sidebar */
+        #sidebar-overlay {
+            z-index: 80 !important;
+        }
+
+        /* Garantia extra para PWA iOS */
+        html,
+        body {
+            height: 100%;
+            background-color: #0f0f0f;
+            /* Fundo geral preto */
+            overscroll-behavior-y: none;
+            /* Evita bounce effect indesejado no body */
+        }
     </style>
     <title>BarberAdmin Premium</title>
+  <script type="module" crossorigin src="/assets/js/admin-B__Ub4I6.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/js/vendor-supabase-BOW4BBNt.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/supabase-ucA9FNFI.js">
+  <link rel="modulepreload" crossorigin href="/assets/js/notifications-DXKXPiZF.js">
+  <link rel="stylesheet" crossorigin href="/assets/css/supabase-CWZS9cM-.css">
 </head>
 
-<body class="bg-[#0f0f0f] text-slate-200 min-h-screen pb-10 opacity-0 transition-opacity duration-300">
+<body class="bg-[#0f0f0f] text-slate-200 min-h-screen opacity-0 transition-opacity duration-300">
     <script>
         // Função global para toggle de senha (usada nos modais)
         function togglePasswordVisibility(inputId, btn) {
@@ -84,10 +220,10 @@
         }
     </script>
 
-    <header class="p-2 px-4 sticky top-0 z-20 glass border-b border-white/5">
+    <header class="p-2 px-4 fixed top-0 left-0 right-0 z-20 glass border-b border-white/5">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <img src="/logo.png" alt="Logo" class="w-14 h-auto opacity-90">
+                <img src="/logo.png" alt="Logo" width="56" height="56" class="w-14 h-auto opacity-90">
                 <h1
                     class="text-sm font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent leading-tight mt-0.5">
                     Minha Agenda</h1>
@@ -105,17 +241,19 @@
 
     <!-- Sidebar (Menu Lateral) -->
     <div id="sidebar-overlay" onclick="toggleSidebar()"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] hidden opacity-0 transition-opacity duration-300">
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] hidden opacity-0 transition-opacity duration-300"
+        style="position: fixed; inset: 0; width: 100vw; height: 100vh;">
     </div>
     <aside id="sidebar"
-        class="fixed top-0 right-0 bottom-0 w-64 bg-[#121214] border-l border-white/5 z-[90] translate-x-full transition-transform duration-300 p-6 flex flex-col gap-8 shadow-2xl">
-        <div class="flex items-center gap-3 pb-6 border-b border-white/5">
-            <img src="/logo.png" alt="Logo" class="w-10 h-auto">
+        class="fixed top-0 right-0 w-64 h-[100dvh] bg-[#121214] border-l border-white/5 z-[90] translate-x-full transition-transform duration-300 py-6 px-6 flex flex-col shadow-2xl overflow-y-auto"
+        style="height: 100dvh; max-height: -webkit-fill-available;">
+        <div class="flex items-center gap-3 pb-6 border-b border-white/5 flex-shrink-0">
+            <img src="/logo.png" alt="Logo" width="40" height="40" class="w-10 h-auto">
             <span class="font-black text-sm tracking-tighter uppercase italic">Barber<span
                     class="text-yellow-500">Agenda</span></span>
         </div>
 
-        <nav class="flex flex-col gap-4">
+        <nav class="flex flex-col gap-4 mt-8 flex-shrink-0">
             <button onclick="navegar('agenda'); toggleSidebar()" id="nav-agenda"
                 class="flex items-center gap-4 p-4 rounded-2xl bg-yellow-500/10 text-yellow-500 font-bold text-xs uppercase tracking-widest transition-all">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -143,7 +281,7 @@
             </button>
         </nav>
 
-        <div class="mt-auto">
+        <div class="mt-auto pb-4 flex-shrink-0">
             <button id="btn-logout-sidebar"
                 class="w-full flex items-center gap-4 p-4 rounded-2xl text-red-500 hover:bg-red-500/10 font-bold text-xs uppercase tracking-widest transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -157,180 +295,187 @@
     </aside>
 
 
-    <main id="secao-agenda" class="p-5 space-y-5">
-        <div id="agenda-container">
-            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Próximos Horários</h2>
+    <main id="secao-agenda" class="space-y-5" style="padding-left: 1.25rem; padding-right: 1.25rem;">
+        <div id="agenda-container" class="scroll-container">
             <div class="flex flex-col items-center justify-center py-20 opacity-30">
                 <p class="text-sm font-medium">Carregando agendamentos...</p>
             </div>
         </div>
     </main>
 
-    <main id="secao-fixos" class="p-5 space-y-5 hidden">
+    <main id="secao-fixos" class="space-y-5 hidden" style="padding-left: 1.25rem; padding-right: 1.25rem;">
         <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Clientes Fixos</h2>
-        <div id="lista-fixos" class="space-y-3 mb-6"></div>
-        <button onclick="abrirModalFixo()"
-            class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-all">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            <span class="font-bold text-sm">Adicionar Cliente Fixo</span>
-        </button>
+        <div class="scroll-container">
+            <div id="lista-fixos" class="space-y-3 mb-6"></div>
+        </div>
     </main>
 
-    <main id="secao-ajustes" class="p-5 space-y-8 hidden">
-
-        <div class="space-y-4">
-            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Conta e Segurança</h2>
-            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-3">
-                <button onclick="document.getElementById('modal-config-admin').classList.remove('hidden')"
-                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 flex items-center justify-between text-white hover:border-yellow-500/50 transition-all">
-                    <span class="text-sm font-semibold">Alterar Senha de Acesso</span>
-                    <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z">
-                        </path>
-                    </svg>
-                </button>
-                <button id="btn-logout"
-                    class="w-full bg-red-500/10 border border-red-500/20 rounded-2xl py-4 px-5 flex items-center justify-between text-red-500 hover:bg-red-500/20 transition-all">
-                    <span class="text-sm font-bold">Sair do Sistema</span>
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
-                        </path>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Funcionamento -->
-        <div class="space-y-4">
-            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Horários de Funcionamento</h2>
-            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-6">
-
-                <!-- Segunda a Sexta -->
-                <div class="space-y-3">
-                    <h3 class="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                        Segunda a Sexta
-                    </h3>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label
-                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
-                            <input type="time" id="seg-sex-abertura"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                        <div>
-                            <label
-                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
-                            <input type="time" id="seg-sex-fechamento"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sábado -->
-                <div class="space-y-3 pt-3 border-t border-white/5">
-                    <h3
-                        class="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-                        Sábado
-                    </h3>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label
-                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
-                            <input type="time" id="sab-abertura"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                        <div>
-                            <label
-                                class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
-                            <input type="time" id="sab-fechamento"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Almoço -->
-                <div class="pt-3 border-t border-white/5">
-                    <div class="flex items-center gap-3 mb-3">
-                        <input type="checkbox" id="almoco-ativo"
-                            class="w-4 h-4 rounded-lg bg-white/10 border-white/20 text-yellow-500 focus:ring-yellow-500/50">
-                        <label for="almoco-ativo"
-                            class="text-xs font-bold text-slate-400 uppercase underline decoration-yellow-500/30 underline-offset-4">Horário
-                            de Almoço</label>
-                    </div>
-                    <div id="almoco-config" class="grid grid-cols-2 gap-3 hidden">
-                        <div>
-                            <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Início</label>
-                            <input type="time" id="almoco-inicio"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fim</label>
-                            <input type="time" id="almoco-fim"
-                                class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
-                        </div>
-                    </div>
-                </div>
-
-                <button id="btn-salvar-horarios"
-                    class="w-full bg-yellow-500 text-black font-black py-3 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/10 uppercase text-xs tracking-widest">
-                    Salvar Configurações
-                </button>
-            </div>
-        </div>
-
-        <!-- Feriados / Datas Fechadas -->
-        <div class="space-y-4">
-            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Feriados e Bloqueios</h2>
-            <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-4">
-                <div class="flex gap-2">
-                    <input type="date" id="nova-data-fechada"
-                        class="flex-1 bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-red-500/50 text-sm">
-                    <button id="btn-add-data-fechada"
-                        class="bg-red-500/10 border border-red-500/30 text-red-500 px-4 rounded-2xl hover:bg-red-500/20 transition-all font-bold text-xs uppercase tracking-tighter">
-                        Bloquear
+    <main id="secao-ajustes" class="hidden" style="padding-left: 1.25rem; padding-right: 1.25rem;">
+        <div class="scroll-container space-y-8">
+            <div class="space-y-4">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Conta e Segurança</h2>
+                <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-3">
+                    <button onclick="document.getElementById('modal-config-admin').classList.remove('hidden')"
+                        class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 flex items-center justify-between text-white hover:border-yellow-500/50 transition-all">
+                        <span class="text-sm font-semibold">Alterar Senha de Acesso</span>
+                        <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z">
+                            </path>
+                        </svg>
+                    </button>
+                    <button id="btn-activate-push"
+                        class="w-full bg-blue-500/10 border border-blue-500/20 rounded-2xl py-4 px-5 flex items-center justify-between text-blue-400 hover:bg-blue-500/20 transition-all">
+                        <span class="text-sm font-bold">Ativar Notificações no Dispositivo</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9">
+                            </path>
+                        </svg>
+                    </button>
+                    <button id="btn-logout"
+                        class="w-full bg-red-500/10 border border-red-500/20 rounded-2xl py-4 px-5 flex items-center justify-between text-red-500 hover:bg-red-500/20 transition-all">
+                        <span class="text-sm font-bold">Sair do Sistema</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                            </path>
+                        </svg>
                     </button>
                 </div>
-                <div id="lista-datas-fechadas" class="flex flex-wrap gap-2">
-                    <!-- Badges de datas aqui -->
+            </div>
+
+            <!-- Funcionamento -->
+            <div class="space-y-4">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Horários de Funcionamento
+                </h2>
+                <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-6">
+
+                    <!-- Segunda a Sexta -->
+                    <div class="space-y-3">
+                        <h3
+                            class="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                            Segunda a Sexta
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label
+                                    class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
+                                <input type="time" id="seg-sex-abertura"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
+                                <input type="time" id="seg-sex-fechamento"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sábado -->
+                    <div class="space-y-3 pt-3 border-t border-white/5">
+                        <h3
+                            class="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                            Sábado
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label
+                                    class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Abertura</label>
+                                <input type="time" id="sab-abertura"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fechamento</label>
+                                <input type="time" id="sab-fechamento"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Almoço -->
+                    <div class="pt-3 border-t border-white/5">
+                        <div class="flex items-center gap-3 mb-3">
+                            <input type="checkbox" id="almoco-ativo"
+                                class="w-4 h-4 rounded-lg bg-white/10 border-white/20 text-yellow-500 focus:ring-yellow-500/50">
+                            <label for="almoco-ativo"
+                                class="text-xs font-bold text-slate-400 uppercase underline decoration-yellow-500/30 underline-offset-4">Horário
+                                de Almoço</label>
+                        </div>
+                        <div id="almoco-config" class="grid grid-cols-2 gap-3 hidden">
+                            <div>
+                                <label
+                                    class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Início</label>
+                                <input type="time" id="almoco-inicio"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 ml-1">Fim</label>
+                                <input type="time" id="almoco-fim"
+                                    class="w-full bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-yellow-500/50 text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btn-salvar-horarios"
+                        class="w-full bg-yellow-500 text-black font-black py-3 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/10 uppercase text-xs tracking-widest">
+                        Salvar Configurações
+                    </button>
                 </div>
             </div>
-        </div>
 
-        <div class="space-y-4">
-            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Serviços</h2>
-            <div id="lista-servicos" class="space-y-3"></div>
-            <button onclick="abrirModalServico()"
-                class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-all">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                <span class="font-bold text-sm text-center">Adicionar Novo Serviço</span>
-            </button>
-        </div>
+            <!-- Feriados / Datas Fechadas -->
+            <div class="space-y-4">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Feriados e Bloqueios</h2>
+                <div class="bg-zinc-900/40 border border-white/5 p-5 rounded-3xl space-y-4">
+                    <div class="flex gap-2">
+                        <input type="date" id="nova-data-fechada"
+                            class="flex-1 bg-white/5 border border-white/10 rounded-2xl py-2 px-4 text-white outline-none focus:border-red-500/50 text-sm">
+                        <button id="btn-add-data-fechada"
+                            class="bg-red-500/10 border border-red-500/30 text-red-500 px-4 rounded-2xl hover:bg-red-500/20 transition-all font-bold text-xs uppercase tracking-tighter">
+                            Bloquear
+                        </button>
+                    </div>
+                    <div id="lista-datas-fechadas" class="flex flex-wrap gap-2">
+                        <!-- Badges de datas aqui -->
+                    </div>
+                </div>
+            </div>
 
-        <div class="space-y-4 pt-4">
-            <h2 class="text-xs font-bold text-red-500/70 uppercase tracking-[0.2em] ml-1 text-center">Zona de Perigo
-            </h2>
-            <div class="bg-red-500/5 border border-red-500/10 p-6 rounded-3xl text-center">
-                <p class="text-[11px] text-slate-500 mb-4">A limpeza remove agendamentos de dias anteriores para
-                    otimizar o sistema.</p>
-                <button id="btn-clear-history"
-                    class="w-full bg-red-500/10 border border-red-500/20 text-red-500 font-bold py-4 rounded-2xl hover:bg-red-500/20 transition-all text-xs">
-                    LIMPAR HISTÓRICO PASSADO
+            <div class="space-y-4">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] ml-1">Serviços</h2>
+                <div id="lista-servicos" class="space-y-3"></div>
+                <button onclick="abrirModalServico()"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span class="font-bold text-sm text-center">Adicionar Novo Serviço</span>
                 </button>
+            </div>
+
+            <div class="space-y-4 pt-4">
+                <h2 class="text-xs font-bold text-red-500/70 uppercase tracking-[0.2em] ml-1 text-center">Zona de Perigo
+                </h2>
+                <div class="bg-red-500/5 border border-red-500/10 p-6 rounded-3xl text-center">
+                    <p class="text-[11px] text-slate-500 mb-4">A limpeza remove agendamentos de dias anteriores para
+                        otimizar o sistema.</p>
+                    <button id="btn-clear-history"
+                        class="w-full bg-red-500/10 border border-red-500/20 text-red-500 font-bold py-4 rounded-2xl hover:bg-red-500/20 transition-all text-xs">
+                        LIMPAR HISTÓRICO PASSADO
+                    </button>
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- Botão Flutuante (Add Agendamento) -->
-    <button onclick="handleAbrirModal()"
-        class="fixed bottom-8 right-6 w-14 h-14 gold-gradient rounded-2xl shadow-lg flex items-center justify-center text-black transition-transform active:scale-90 z-30">
+    <!-- Botão Flutuante (Add Agendamento / Cliente Fixo) -->
+    <button id="btn-flutuante" onclick="handleBotaoFlutuante()"
+        class="btn-floating w-14 h-14 gold-gradient rounded-2xl shadow-lg flex items-center justify-center text-black transition-all active:scale-90">
         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path>
         </svg>
@@ -455,8 +600,7 @@
             </div>
         </div>
     </div>
-
-    <script type="module" src="/src/main.ts"></script>
+
 </body>
 
 </html>

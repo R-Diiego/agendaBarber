@@ -232,27 +232,27 @@ async function carregarHorariosDisponiveis(idAgendamentoEditando: string | null 
 
     const dataSel = inputData.value;
     const servicoId = selectServico.value;
-
-    const { data: servico } = await supabase.from('servicos').select('duracao_minutos').eq('id', servicoId).single();
-    if (!servico) return;
-
-    // Busca agendamentos do dia (ignora fuso na query, usa string pura)
-    const { data: agendamentosExistentes } = await supabase
-        .from('agendamentos')
-        .select('id, data_hora_inicio, data_hora_fim')
-        .filter('data_hora_inicio', 'gte', `${dataSel}T00:00:00`)
-        .filter('data_hora_inicio', 'lte', `${dataSel}T23:59:59`)
-        .neq('status', 'cancelado');
-
-    // Busca clientes fixos para o dia da semana com a duração do serviço
     const dataObj = new Date(`${dataSel}T12:00:00`);
-    const { data: clientesFixos } = await supabase.from('clientes')
-        .select(`
-            horario_fixo_reservado,
-            servicos ( duracao_minutos )
-        `)
-        .eq('eh_fixo', true)
-        .eq('dia_semana_reservado', dataObj.getDay());
+
+    // ✅ OTIMIZAÇÃO: Queries paralelas com Promise.all()
+    const [servicoResult, agendamentosResult, clientesFixosResult] = await Promise.all([
+        supabase.from('servicos').select('duracao_minutos').eq('id', servicoId).single(),
+        supabase.from('agendamentos')
+            .select('id, data_hora_inicio, data_hora_fim')
+            .filter('data_hora_inicio', 'gte', `${dataSel}T00:00:00`)
+            .filter('data_hora_inicio', 'lte', `${dataSel}T23:59:59`)
+            .neq('status', 'cancelado'),
+        supabase.from('clientes')
+            .select(`horario_fixo_reservado, servicos ( duracao_minutos )`)
+            .eq('eh_fixo', true)
+            .eq('dia_semana_reservado', dataObj.getDay())
+    ]);
+
+    const servico = servicoResult.data;
+    const agendamentosExistentes = agendamentosResult.data;
+    const clientesFixos = clientesFixosResult.data;
+
+    if (!servico) return;
 
     // Gera lista base de horários (passando a data selecionada)
     const todosHorarios = await horariosFuncionamento.gerarHorariosDisponiveis(dataSel);

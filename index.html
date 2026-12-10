@@ -9,6 +9,10 @@
     <meta name="theme-color" content="#0d0d0d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BarberAgenda">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="apple-touch-icon" href="/logo.png">
 
     <!-- Preconnect para carregar fontes mais rápido -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,8 +24,7 @@
     <meta property="og:description" content="Garanta seu horário na melhor barbearia com apenas alguns cliques.">
     <meta property="og:image" content="/logo.png">
 
-    <title>Agendar Horário | BarberAgenda</title>
-    <link rel="stylesheet" href="/src/styles/main.css">
+    <title>Agendar Horário | BarberAgenda</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -37,7 +40,6 @@
 
         .glass {
             background: rgba(9, 9, 11, 0.7);
-            -webkit-backdrop-filter: blur(12px);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.05);
             /* Otimização para iOS/WebKit */
@@ -98,7 +100,44 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        /* Ícone de calendário branco FORÇADO via SVG */
+        input[type="date"] {
+            color-scheme: dark;
+            text-align: left;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+                 appearance: none;
+            display: block;
+            position: relative;
+            padding-right: 2.5rem;
+            /* Espaço extra para o ícone */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="%23ffffff" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2rem;
+        }
+
+        /* Remove focus visual persistente no Android */
+        input[type="date"]:focus {
+            border-color: rgba(234, 179, 8, 0.5);
+        }
+
+        /* Indicador do calendário nativo - restrito à área do ícone (não cobre o input todo) */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            opacity: 0;
+            width: 2.5rem;
+            height: 100%;
+            position: absolute;
+            right: 0;
+            top: 0;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+        }
     </style>
+  <script type="module" src="/src/client.ts"></script>
+  <link rel="stylesheet" href="/src/styles/main.css">
 </head>
 
 <body class="bg-[#0d0d0d] text-slate-200 overflow-x-hidden">
@@ -116,7 +155,7 @@
         <!-- Header -->
         <!-- Header -->
         <header class="max-w-2xl mx-auto w-full flex flex-col items-center justify-center mb-2">
-            <img src="/logo.png" alt="Logo Barbearia" fetchpriority="high" loading="eager"
+            <img src="/logo.png" alt="Logo Barbearia" width="144" height="144" fetchpriority="high" loading="eager"
                 class="w-36 md:w-48 h-auto mb-2 animate-in fade-in zoom-in duration-700">
             <div class="text-center">
                 <h1 class="text-xl md:text-3xl font-black tracking-tighter text-white uppercase italic leading-none">
@@ -142,12 +181,12 @@
                 <div class="text-center">
                     <h2 class="text-xl font-extrabold text-white tracking-tight">Escolha o Serviço</h2>
                 </div>
-                <div id="servicos-container" class="grid gap-3">
+                <div id="servicos-container" class="grid gap-3 min-h-[300px]">
                     <!-- Skeleton -->
                     <div class="animate-pulse space-y-4">
-                        <div class="h-20 bg-white/5 rounded-2xl w-full"></div>
-                        <div class="h-20 bg-white/5 rounded-2xl w-full"></div>
-                        <div class="h-20 bg-white/5 rounded-2xl w-full"></div>
+                        <div class="h-24 bg-white/5 rounded-2xl w-full"></div>
+                        <div class="h-24 bg-white/5 rounded-2xl w-full"></div>
+                        <div class="h-24 bg-white/5 rounded-2xl w-full"></div>
                     </div>
                 </div>
             </section>
@@ -200,7 +239,7 @@
             </section>
 
             <!-- PASSO 3: CONFIRMAÇÃO -->
-            <section id="passo-3" class="hidden space-y-8">
+            <section id="passo-3" class="hidden space-y-8 pb-20">
                 <button id="btn-voltar-data"
                     class="flex items-center gap-2 text-slate-400 hover:text-yellow-500 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -300,8 +339,7 @@
         </footer>
     </div>
 
-    <!-- Script Entry -->
-    <script type="module" src="/src/client.ts"></script>
+    <!-- Script Entry -->
 </body>
 
 </html>

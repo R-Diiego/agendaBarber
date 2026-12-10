@@ -25,7 +25,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const inputData = document.getElementById('input-data') as HTMLInputElement;
     inputData?.addEventListener('change', (e) => {
-        dataSelecionada = (e.target as HTMLInputElement).value;
+        const target = e.target as HTMLInputElement;
+        dataSelecionada = target.value;
+        // Força blur para remover foco no Android (evita borda marcada e reabertura do calendário)
+        target.blur();
         if (dataSelecionada) {
             carregarHorariosDisponiveis();
         }
@@ -101,23 +104,24 @@ async function carregarHorariosDisponiveis() {
 
     container.innerHTML = `<div class="col-span-3 text-center py-10 opacity-50 animate-pulse text-sm">Buscando horários...</div>`;
 
-    // 1. Busca agendamentos do dia
-    const { data: agendamentosExistentes } = await supabase
-        .from('agendamentos')
-        .select('data_hora_inicio, data_hora_fim')
-        .filter('data_hora_inicio', 'gte', `${dataSelecionada}T00:00:00`)
-        .filter('data_hora_inicio', 'lte', `${dataSelecionada}T23:59:59`)
-        .neq('status', 'cancelado');
-
-    // 2. Busca clientes fixos
     const dataObj = new Date(`${dataSelecionada}T12:00:00`);
-    const { data: clientesFixos } = await supabase.from('clientes')
-        .select(`horario_fixo_reservado, servicos ( duracao_minutos )`)
-        .eq('eh_fixo', true)
-        .eq('dia_semana_reservado', dataObj.getDay());
 
-    // 3. Gera lista base
-    const todosHorarios = await horariosFuncionamento.gerarHorariosDisponiveis(dataSelecionada);
+    // ✅ OTIMIZAÇÃO: Queries paralelas com Promise.all()
+    const [agendamentosResult, clientesFixosResult, todosHorarios] = await Promise.all([
+        supabase.from('agendamentos')
+            .select('data_hora_inicio, data_hora_fim')
+            .filter('data_hora_inicio', 'gte', `${dataSelecionada}T00:00:00`)
+            .filter('data_hora_inicio', 'lte', `${dataSelecionada}T23:59:59`)
+            .neq('status', 'cancelado'),
+        supabase.from('clientes')
+            .select(`horario_fixo_reservado, servicos ( duracao_minutos )`)
+            .eq('eh_fixo', true)
+            .eq('dia_semana_reservado', dataObj.getDay()),
+        horariosFuncionamento.gerarHorariosDisponiveis(dataSelecionada)
+    ]);
+
+    const agendamentosExistentes = agendamentosResult.data;
+    const clientesFixos = clientesFixosResult.data;
 
     if (todosHorarios.length === 0) {
         const msg = await horariosFuncionamento.obterMensagemHorarioIndisponivel('', dataSelecionada);
@@ -209,17 +213,27 @@ async function finalizarAgendamento(e: Event) {
         // Se não há conflito, procede com o insert
         btnSubmit.innerHTML = `<span class="animate-spin mr-2">⏳</span> AGENDANDO...`;
 
-        const { error } = await supabase.from('agendamentos').insert([{
+        const payload = {
             cliente_nome_manual: `${nome}${whatsapp ? ' (' + whatsapp + ')' : ''}`,
             servico_id: servicoSelecionado.id,
             data_hora_inicio: dataHoraInicio,
             data_hora_fim: dataHoraFim,
             status: 'agendado',
             criado_via_whatsapp: false
-        }]);
+        };
+
+        const { data: agendamentoCriado, error } = await supabase
+            .from('agendamentos')
+            .insert([payload])
+            .select('id')
+            .single();
 
         if (error) throw error;
+        if (!agendamentoCriado?.id) {
+            throw new Error('Agendamento não foi persistido no banco de dados.');
+        }
 
+        console.log('Agendamento persistido com sucesso:', agendamentoCriado.id);
         mostrarSucesso();
     } catch (err: any) {
         console.error("Erro ao agendar:", err);
@@ -253,6 +267,9 @@ function mostrarPasso(passo: number) {
         if (passo >= 4) progress.style.width = '100%';
         else progress.style.width = `${(passo / 3) * 100}%`;
     }
+
+    // Volta ao topo ao trocar de passo (importante no mobile)
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (passo === 2) carregarHorariosDisponiveis();
 }

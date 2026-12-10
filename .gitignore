@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.env.production
 
 # Dependências (Não precisam subir, o package.json já as lista)
 node_modules/

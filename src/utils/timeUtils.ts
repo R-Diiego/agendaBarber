@@ -189,7 +189,7 @@ export async function gerarHorariosDisponiveis(dataISO?: string): Promise<string
     const almocoInicioMinutos = config.almocoAtivo ? horaEmMinutos(config.almocoInicio) : -1;
     const almocoFimMinutos = config.almocoAtivo ? horaEmMinutos(config.almocoFim) : -1;
 
-    for (let minutos = aberturaMinutos; minutos < fechamentoMinutos; minutos += 15) {
+    for (let minutos = aberturaMinutos; minutos < fechamentoMinutos; minutos += 60) {
         if (config.almocoAtivo && minutos >= almocoInicioMinutos && minutos < almocoFimMinutos) {
             continue;
         }
