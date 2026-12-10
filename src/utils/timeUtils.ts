@@ -16,6 +16,23 @@ export interface HorariosFuncionamento {
 }
 
 const STORAGE_KEY = 'horariosFuncionamento';
+const CACHE_TTL_MS = 60_000;
+
+let horariosCache: { config: HorariosFuncionamento; timestamp: number } | null = null;
+let carregamentoHorarios: Promise<HorariosFuncionamento> | null = null;
+
+function copiarConfig(config: HorariosFuncionamento): HorariosFuncionamento {
+    return {
+        ...config,
+        semana: { ...config.semana },
+        sabado: { ...config.sabado },
+        datasFechadas: [...config.datasFechadas]
+    };
+}
+
+function invalidarCacheHorarios(): void {
+    horariosCache = null;
+}
 
 /**
  * Retorna as configurações padrão
@@ -35,30 +52,44 @@ function obterConfigPadrao(): HorariosFuncionamento {
  * Carrega as configurações de horário e Bloqueios do Supabase (Totalmente Sincronizado)
  */
 export async function carregarHorariosFuncionamento(): Promise<HorariosFuncionamento> {
-    const config = obterConfigPadrao();
-
-    try {
-        // 1. Busca Configurações Globais (Abertura/Fechamento/Almoço)
-        const { data: dbConfig } = await supabase
-            .from('configuracoes_sistema')
-            .select('configuracoes')
-            .eq('id', 'global')
-            .single();
-
-        if (dbConfig && dbConfig.configuracoes) {
-            Object.assign(config, dbConfig.configuracoes);
-        }
-
-        // 2. Busca Bloqueios de Data (Feriados)
-        const { data: bloqueios } = await supabase.from('bloqueios_data').select('data_bloqueio');
-        if (bloqueios) {
-            config.datasFechadas = bloqueios.map(b => b.data_bloqueio);
-        }
-    } catch (e) {
-        console.error('Erro ao carregar configurações do banco, usando padrões:', e);
+    if (horariosCache && Date.now() - horariosCache.timestamp < CACHE_TTL_MS) {
+        return copiarConfig(horariosCache.config);
     }
 
-    return config;
+    if (carregamentoHorarios) {
+        return copiarConfig(await carregamentoHorarios);
+    }
+
+    carregamentoHorarios = (async () => {
+        const config = obterConfigPadrao();
+
+        const [configResult, bloqueiosResult] = await Promise.all([
+            supabase
+                .from('configuracoes_sistema')
+                .select('configuracoes')
+                .eq('id', 'global')
+                .maybeSingle(),
+            supabase.from('bloqueios_data').select('data_bloqueio')
+        ]);
+
+        if (configResult.error) throw configResult.error;
+        if (bloqueiosResult.error) throw bloqueiosResult.error;
+
+        if (configResult.data?.configuracoes) {
+            Object.assign(config, configResult.data.configuracoes);
+        }
+
+        config.datasFechadas = bloqueiosResult.data.map(b => b.data_bloqueio);
+        return config;
+    })();
+
+    try {
+        const config = await carregamentoHorarios;
+        horariosCache = { config: copiarConfig(config), timestamp: Date.now() };
+        return copiarConfig(config);
+    } finally {
+        carregamentoHorarios = null;
+    }
 }
 
 /**
@@ -78,6 +109,8 @@ export async function salvarHorariosFuncionamento(config: HorariosFuncionamento)
     if (error) {
         throw new Error('Erro ao salvar no banco: ' + error.message);
     }
+
+    invalidarCacheHorarios();
 }
 
 /**
@@ -136,6 +169,7 @@ export async function adicionarDataFechada(data: string): Promise<void> {
         else alert('Erro ao bloquear data: ' + error.message);
         return;
     }
+    invalidarCacheHorarios();
     const config = await carregarHorariosFuncionamento();
     renderizarDatasFechadas(config.datasFechadas);
 }
@@ -149,6 +183,7 @@ export async function removerDataFechada(data: string): Promise<void> {
         alert('Erro ao remover bloqueio: ' + error.message);
         return;
     }
+    invalidarCacheHorarios();
     const config = await carregarHorariosFuncionamento();
     renderizarDatasFechadas(config.datasFechadas);
 }

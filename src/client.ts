@@ -10,6 +10,7 @@ import { timeToMinutes } from './utils/timeUtils';
 let servicoSelecionado: Service | null = null;
 let dataSelecionada: string = '';
 let horaSelecionada: string = '';
+let requisicaoHorariosDisponiveis = 0;
 
 // ==========================================
 // INICIALIZAÇÃO
@@ -99,76 +100,91 @@ function configurarDataMinima() {
 }
 
 async function carregarHorariosDisponiveis() {
+    const requisicaoAtual = ++requisicaoHorariosDisponiveis;
+    const dataSolicitada = dataSelecionada;
+    const servicoSolicitado = servicoSelecionado;
     const container = document.getElementById('horarios-container');
-    if (!container || !servicoSelecionado || !dataSelecionada) return;
+    if (!container || !servicoSolicitado || !dataSolicitada) return;
 
     container.innerHTML = `<div class="col-span-3 text-center py-10 opacity-50 animate-pulse text-sm">Buscando horários...</div>`;
 
-    const dataObj = new Date(`${dataSelecionada}T12:00:00`);
+    try {
+        const dataObj = new Date(`${dataSolicitada}T12:00:00`);
+        const [agendamentosResult, clientesFixosResult, todosHorarios] = await Promise.all([
+            supabase.from('agendamentos')
+                .select('data_hora_inicio, data_hora_fim')
+                .filter('data_hora_inicio', 'gte', `${dataSolicitada}T00:00:00`)
+                .filter('data_hora_inicio', 'lte', `${dataSolicitada}T23:59:59`)
+                .neq('status', 'cancelado'),
+            supabase.from('clientes')
+                .select(`horario_fixo_reservado, servicos ( duracao_minutos )`)
+                .eq('eh_fixo', true)
+                .eq('dia_semana_reservado', dataObj.getDay()),
+            horariosFuncionamento.gerarHorariosDisponiveis(dataSolicitada)
+        ]);
 
-    // ✅ OTIMIZAÇÃO: Queries paralelas com Promise.all()
-    const [agendamentosResult, clientesFixosResult, todosHorarios] = await Promise.all([
-        supabase.from('agendamentos')
-            .select('data_hora_inicio, data_hora_fim')
-            .filter('data_hora_inicio', 'gte', `${dataSelecionada}T00:00:00`)
-            .filter('data_hora_inicio', 'lte', `${dataSelecionada}T23:59:59`)
-            .neq('status', 'cancelado'),
-        supabase.from('clientes')
-            .select(`horario_fixo_reservado, servicos ( duracao_minutos )`)
-            .eq('eh_fixo', true)
-            .eq('dia_semana_reservado', dataObj.getDay()),
-        horariosFuncionamento.gerarHorariosDisponiveis(dataSelecionada)
-    ]);
+        if (requisicaoAtual !== requisicaoHorariosDisponiveis) return;
+        if (agendamentosResult.error) throw agendamentosResult.error;
+        if (clientesFixosResult.error) throw clientesFixosResult.error;
 
-    const agendamentosExistentes = agendamentosResult.data;
-    const clientesFixos = clientesFixosResult.data;
+        const agendamentosExistentes = agendamentosResult.data;
+        const clientesFixos = clientesFixosResult.data;
 
-    if (todosHorarios.length === 0) {
-        const msg = await horariosFuncionamento.obterMensagemHorarioIndisponivel('', dataSelecionada);
-        container.innerHTML = `<div class="col-span-3 text-center py-10 text-slate-500 text-sm">${msg}</div>`;
-        return;
-    }
-
-    const horariosFiltrados = todosHorarios.filter(horario => {
-        const inicioMinutos = timeToMinutes(horario);
-        const fimMinutos = inicioMinutos + servicoSelecionado!.duracao_minutos;
-
-        // Se o horário já passou hoje
-        const agora = new Date();
-        const hojeISO = agora.toLocaleDateString('sv-SE');
-        if (dataSelecionada === hojeISO) {
-            const agoraEmMinutos = agora.getHours() * 60 + agora.getMinutes() + 10; // +10min margem
-            if (inicioMinutos < agoraEmMinutos) return false;
+        if (todosHorarios.length === 0) {
+            const msg = await horariosFuncionamento.obterMensagemHorarioIndisponivel('', dataSolicitada);
+            if (requisicaoAtual === requisicaoHorariosDisponiveis) {
+                container.innerHTML = `<div class="col-span-3 text-center py-10 text-slate-500 text-sm">${msg}</div>`;
+            }
+            return;
         }
 
-        const temConflitoAgendamento = agendamentosExistentes?.some(ag => {
-            const horaInicioDB = ag.data_hora_inicio.split('T')[1].substring(0, 5);
-            const horaFimDB = ag.data_hora_fim.split('T')[1].substring(0, 5);
-            const dbInicio = timeToMinutes(horaInicioDB);
-            const dbFim = timeToMinutes(horaFimDB);
-            return (inicioMinutos < dbFim && fimMinutos > dbInicio);
+        const horariosFiltrados = todosHorarios.filter(horario => {
+            const inicioMinutos = timeToMinutes(horario);
+            const fimMinutos = inicioMinutos + servicoSolicitado.duracao_minutos;
+
+            // Se o horário já passou hoje
+            const agora = new Date();
+            const hojeISO = agora.toLocaleDateString('sv-SE');
+            if (dataSolicitada === hojeISO) {
+                const agoraEmMinutos = agora.getHours() * 60 + agora.getMinutes() + 10; // +10min margem
+                if (inicioMinutos < agoraEmMinutos) return false;
+            }
+
+            const temConflitoAgendamento = agendamentosExistentes?.some(ag => {
+                const horaInicioDB = ag.data_hora_inicio.split('T')[1].substring(0, 5);
+                const horaFimDB = ag.data_hora_fim.split('T')[1].substring(0, 5);
+                const dbInicio = timeToMinutes(horaInicioDB);
+                const dbFim = timeToMinutes(horaFimDB);
+                return (inicioMinutos < dbFim && fimMinutos > dbInicio);
+            });
+
+            const temConflitoFixo = clientesFixos?.some((cf: any) => {
+                if (!cf.horario_fixo_reservado) return false;
+                const fixoInicio = timeToMinutes(cf.horario_fixo_reservado.substring(0, 5));
+                const duracaoFixo = cf.servicos?.duracao_minutos || 30;
+                const fixoFim = fixoInicio + duracaoFixo;
+                return (inicioMinutos < fixoFim && fimMinutos > fixoInicio);
+            });
+
+            return !temConflitoAgendamento && !temConflitoFixo;
         });
 
-        const temConflitoFixo = clientesFixos?.some((cf: any) => {
-            if (!cf.horario_fixo_reservado) return false;
-            const fixoInicio = timeToMinutes(cf.horario_fixo_reservado.substring(0, 5));
-            const duracaoFixo = cf.servicos?.duracao_minutos || 30;
-            const fixoFim = fixoInicio + duracaoFixo;
-            return (inicioMinutos < fixoFim && fimMinutos > fixoInicio);
-        });
+        if (requisicaoAtual !== requisicaoHorariosDisponiveis) return;
 
-        return !temConflitoAgendamento && !temConflitoFixo;
-    });
-
-    if (horariosFiltrados.length === 0) {
-        container.innerHTML = `<div class="col-span-3 text-center py-10 text-slate-500 text-sm">Sem horários disponíveis para este dia.</div>`;
-    } else {
-        container.innerHTML = horariosFiltrados.map(h => `
-            <button onclick="selecionarHora('${h}')" 
-                class="bg-zinc-900 border border-white/5 py-3 rounded-xl text-sm font-medium hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all active:scale-95">
-                ${h}
-            </button>
-        `).join('');
+        if (horariosFiltrados.length === 0) {
+            container.innerHTML = `<div class="col-span-3 text-center py-10 text-slate-500 text-sm">Sem horários disponíveis para este dia.</div>`;
+        } else {
+            container.innerHTML = horariosFiltrados.map(h => `
+                <button onclick="selecionarHora('${h}')"
+                    class="bg-zinc-900 border border-white/5 py-3 rounded-xl text-sm font-medium hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all active:scale-95">
+                    ${h}
+                </button>
+            `).join('');
+        }
+    } catch (error) {
+        if (requisicaoAtual !== requisicaoHorariosDisponiveis) return;
+        console.error('Erro ao carregar horários:', error);
+        container.innerHTML = `<div class="col-span-3 text-center py-10 text-red-500 text-sm">Não foi possível carregar os horários. Tente novamente.</div>`;
     }
 }
 
